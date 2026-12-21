@@ -595,10 +595,10 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     {_SB_OPEN} {{
-        width: 276px !important;
-        min-width: 276px !important;
-        max-width: 276px !important;
-        flex-basis: 276px !important;
+        width: 258px !important;
+        min-width: 258px !important;
+        max-width: 258px !important;
+        flex-basis: 258px !important;
     }}
 
     {_SB_CLOSED} {{
@@ -661,8 +661,8 @@ def _build_styles(is_dark: bool) -> str:
 
     /* ════ SIDEBAR HEADER & CALM GHOST COLLAPSE/EXPAND TOGGLE ════ */
     section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {{
-        height: 54px !important;
-        min-height: 54px !important;
+        height: 50px !important;
+        min-height: 50px !important;
         margin-bottom: 0 !important;
         padding: 10px 0 4px 0 !important;
         display: flex !important;
@@ -746,17 +746,17 @@ def _build_styles(is_dark: bool) -> str:
 
     /* ════ CLICKABLE SVG BRAND HEADER (UNIFIED TOP BAR IN EXPANDED · PURE MARK IN RAIL) ════ */
     {_SB_OPEN} .st-key-sb_brand_home {{
-        margin-top: -48px !important;
-        width: calc(100% - 34px) !important;
+        margin-top: -45px !important;
+        width: calc(100% - 36px) !important;
         position: relative !important;
         z-index: 6 !important;
     }}
 
     section[data-testid="stSidebar"] .st-key-sb_brand_home.st-key-sb_brand_home button {{
         width: 100% !important;
-        height: 46px !important;
-        min-height: 46px !important;
-        padding: 3px 4px !important;
+        height: 42px !important;
+        min-height: 42px !important;
+        padding: 4px 6px !important;
         border-radius: 10px !important;
         border: 1px solid transparent !important;
         background: transparent !important;
@@ -764,7 +764,7 @@ def _build_styles(is_dark: bool) -> str:
         display: flex !important;
         align-items: center !important;
         justify-content: flex-start !important;
-        gap: 8px !important;
+        gap: 9px !important;
         cursor: pointer !important;
         transition: background-color 0.16s ease !important;
     }}
@@ -776,8 +776,8 @@ def _build_styles(is_dark: bool) -> str:
 
     section[data-testid="stSidebar"] .st-key-sb_brand_home.st-key-sb_brand_home button::before {{
         content: "";
-        width: 29px;
-        height: 29px;
+        width: 30px;
+        height: 30px;
         flex-shrink: 0;
         display: block;
         background-image: url("{mark_data_uri}");
@@ -793,37 +793,23 @@ def _build_styles(is_dark: bool) -> str:
 
     section[data-testid="stSidebar"] .st-key-sb_brand_home.st-key-sb_brand_home button [data-testid="stMarkdownContainer"] {{
         display: flex !important;
-        flex-direction: column !important;
-        align-items: flex-start !important;
-        justify-content: center !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
         min-width: 0 !important;
         overflow: visible !important;
     }}
 
     section[data-testid="stSidebar"] .st-key-sb_brand_home.st-key-sb_brand_home button [data-testid="stMarkdownContainer"] p {{
-        font-size: 1.04rem !important;
+        font-size: 1.18rem !important;
         font-weight: 800 !important;
-        letter-spacing: -0.025em !important;
-        line-height: 1.15 !important;
+        letter-spacing: -0.03em !important;
+        line-height: 1 !important;
         color: var(--apex-text) !important;
         margin: 0 !important;
     }}
 
     section[data-testid="stSidebar"] .st-key-sb_brand_home.st-key-sb_brand_home button [data-testid="stMarkdownContainer"] p span {{
         color: var(--apex-accent) !important;
-    }}
-
-    {_SB_OPEN} .st-key-sb_brand_home.st-key-sb_brand_home button [data-testid="stMarkdownContainer"]::after {{
-        content: "Elevating Data. Maximizing Metrics.";
-        display: block;
-        font-size: 0.58rem;
-        font-weight: 500;
-        color: var(--apex-text-muted);
-        letter-spacing: -0.005em;
-        line-height: 1.25;
-        margin-top: 2px;
-        white-space: nowrap;
-        overflow: visible;
     }}
 
     /* Collapsed Rail: pure borderless centered SVG mark (zero box/circle, clickable -> Home) */
