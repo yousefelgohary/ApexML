@@ -1304,7 +1304,7 @@ def _build_styles(is_dark: bool) -> str:
         line-height: 1.25;
     }}
 
-    /* Equal-Height Module Cards per Row (all Open Module buttons align on exact same baseline) */
+    /* Equal-Height Module Cards per Row (every card box AND Open Module button aligns at 0px delta) */
     [data-testid="stHorizontalBlock"]:has(.apex-module-card) {{
         align-items: stretch !important;
     }}
@@ -1317,13 +1317,14 @@ def _build_styles(is_dark: bool) -> str:
         flex: 1 1 auto !important;
         display: flex !important;
         flex-direction: column !important;
+        gap: 10px !important;
     }}
     [data-testid="stHorizontalBlock"]:has(.apex-module-card) [data-testid="stElementContainer"]:has(.apex-module-card),
-    [data-testid="stHorizontalBlock"]:has(.apex-module-card) [data-testid="stElementContainer"]:has(.apex-module-card) > div,
-    [data-testid="stHorizontalBlock"]:has(.apex-module-card) [data-testid="stElementContainer"]:has(.apex-module-card) [data-testid="stMarkdownContainer"] {{
+    [data-testid="stHorizontalBlock"]:has(.apex-module-card) [data-testid="stElementContainer"]:has(.apex-module-card) div:has(.apex-module-card) {{
         flex: 1 1 auto !important;
         display: flex !important;
         flex-direction: column !important;
+        height: 100% !important;
     }}
 
     /* Module Card Step Pill */
@@ -1333,7 +1334,7 @@ def _build_styles(is_dark: bool) -> str:
         border-top: 3px solid #10B981;
         border-radius: 14px;
         padding: 18px 20px;
-        margin-bottom: 8px;
+        margin-bottom: 0;
         box-shadow: var(--apex-shadow);
         min-height: 176px;
         height: 100%;
