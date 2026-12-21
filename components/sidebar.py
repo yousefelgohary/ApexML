@@ -1319,12 +1319,17 @@ def _build_styles(is_dark: bool) -> str:
         flex-direction: column !important;
         gap: 10px !important;
     }}
-    [data-testid="stHorizontalBlock"]:has(.apex-module-card) [data-testid="stElementContainer"]:has(.apex-module-card),
+    [data-testid="stHorizontalBlock"]:has(.apex-module-card) [data-testid="stElementContainer"]:has(.apex-module-card) {{
+        flex: 1 1 auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }}
     [data-testid="stHorizontalBlock"]:has(.apex-module-card) [data-testid="stElementContainer"]:has(.apex-module-card) div:has(.apex-module-card) {{
         flex: 1 1 auto !important;
         display: flex !important;
         flex-direction: column !important;
         height: 100% !important;
+        margin-bottom: 0 !important;
     }}
 
     /* Module Card Step Pill */
@@ -1334,11 +1339,11 @@ def _build_styles(is_dark: bool) -> str:
         border-top: 3px solid #10B981;
         border-radius: 14px;
         padding: 18px 20px;
-        margin-bottom: 0;
+        margin-bottom: 0 !important;
         box-shadow: var(--apex-shadow);
         min-height: 176px;
-        height: 100%;
-        flex: 1 1 auto;
+        height: 100% !important;
+        flex: 1 1 auto !important;
         box-sizing: border-box;
         display: flex;
         flex-direction: column;
@@ -1805,15 +1810,6 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     @container apex-main (max-width: 720px) {{
-        [data-testid="stHorizontalBlock"]:has(.apex-module-card) {{
-            flex-wrap: wrap !important;
-            gap: 14px !important;
-        }}
-        [data-testid="stHorizontalBlock"]:has(.apex-module-card) > [data-testid="stColumn"] {{
-            flex: 1 1 230px !important;
-            min-width: 220px !important;
-            width: auto !important;
-        }}
         .apex-algo-grid {{
             grid-template-columns: 1fr !important;
         }}
@@ -1822,13 +1818,21 @@ def _build_styles(is_dark: bool) -> str:
         }}
     }}
 
-    @container apex-main (max-width: 480px) {{
-        .apex-stepper {{
-            grid-template-columns: repeat(2, 1fr) !important;
+    @container apex-main (max-width: 580px) {{
+        [data-testid="stHorizontalBlock"]:has(.apex-module-card) {{
+            flex-wrap: wrap !important;
+            gap: 14px !important;
         }}
         [data-testid="stHorizontalBlock"]:has(.apex-module-card) > [data-testid="stColumn"] {{
             flex: 1 1 100% !important;
             min-width: 100% !important;
+            width: 100% !important;
+        }}
+    }}
+
+    @container apex-main (max-width: 480px) {{
+        .apex-stepper {{
+            grid-template-columns: repeat(2, 1fr) !important;
         }}
         .apex-wf-row {{
             flex-direction: column !important;
