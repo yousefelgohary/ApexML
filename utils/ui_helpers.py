@@ -107,12 +107,16 @@ def lazy_tabs(labels: list[str], key: str):
 
 
 @st.cache_data(show_spinner=False)
+def _read_image_b64(path_str: str, mtime_ns: int) -> str:
+    return base64.b64encode(Path(path_str).read_bytes()).decode("ascii")
+
+
 def get_image_base64(path_str: str) -> str:
-    """Read an image file once and cache its base64 string for instant rendering."""
+    """Read an image file and cache its base64 string, auto-invalidating on file updates."""
     p = Path(path_str)
     if not p.exists():
         return ""
-    return base64.b64encode(p.read_bytes()).decode("ascii")
+    return _read_image_b64(path_str, p.stat().st_mtime_ns)
 
 
 def apply_chart_theme(fig):
