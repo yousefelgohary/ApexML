@@ -501,8 +501,14 @@ def _build_styles(is_dark: bool) -> str:
         """
 
     return f"""
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
     <style>
     {theme_vars}
+    :root {{
+        --apex-brand-font: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }}
 
     /* ════ CLEAN STREAMLIT CHROME (preserving sidebar collapse button) ════ */
     #MainMenu,
@@ -616,9 +622,13 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {{
-        padding: 0 12px 10px 12px !important;
+        padding: 0 12px 12px 12px !important;
         width: 100% !important;
         min-width: 0 !important;
+        flex: 1 1 auto !important;
+        min-height: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
         overflow-x: hidden !important;
         overflow-y: auto !important;
         scrollbar-width: thin;
@@ -628,9 +638,12 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     {_SB_CLOSED} [data-testid="stSidebarContent"] {{
-        padding: 0 8px 10px 8px !important;
+        padding: 0 8px 12px 8px !important;
         width: 100% !important;
         min-width: 0 !important;
+        min-height: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
         visibility: visible !important;
         opacity: 1 !important;
     }}
@@ -643,13 +656,20 @@ def _build_styles(is_dark: bool) -> str:
 
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{
         padding-top: 0 !important;
-        padding-bottom: 4px !important;
+        padding-bottom: 2px !important;
         width: 100% !important;
+        flex: 1 1 auto !important;
+        display: flex !important;
+        flex-direction: column !important;
         visibility: visible !important;
         opacity: 1 !important;
     }}
 
-    section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{
+    section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] > div,
+    section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] [data-testid="stVerticalBlock"] {{
+        flex: 1 1 auto !important;
+        display: flex !important;
+        flex-direction: column !important;
         gap: 3px !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stElementContainer"] {{
@@ -657,6 +677,14 @@ def _build_styles(is_dark: bool) -> str:
     }}
     section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {{
         margin-bottom: 0 !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.sb-divider) {{
+        line-height: 0 !important;
+        font-size: 0 !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.sb-divider-bottom) {{
+        margin-top: auto !important;
+        padding-top: 12px !important;
     }}
 
     /* ════ SIDEBAR HEADER & CALM GHOST COLLAPSE/EXPAND TOGGLE ════ */
@@ -800,16 +828,32 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     section[data-testid="stSidebar"] .st-key-sb_brand_home.st-key-sb_brand_home button [data-testid="stMarkdownContainer"] p {{
-        font-size: 1.18rem !important;
+        font-family: var(--apex-brand-font) !important;
+        font-size: 1.24rem !important;
         font-weight: 800 !important;
-        letter-spacing: -0.03em !important;
+        letter-spacing: -0.04em !important;
         line-height: 1 !important;
         color: var(--apex-text) !important;
         margin: 0 !important;
     }}
 
     section[data-testid="stSidebar"] .st-key-sb_brand_home.st-key-sb_brand_home button [data-testid="stMarkdownContainer"] p span {{
+        font-family: var(--apex-brand-font) !important;
         color: var(--apex-accent) !important;
+    }}
+
+    /* Unified Hero Wordmark (identical font & weight to Sidebar brand) */
+    .apex-hero-wordmark {{
+        font-family: var(--apex-brand-font);
+        font-size: 2.55rem;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1.05;
+        color: var(--apex-text);
+        margin: 4px 0 2px 0;
+    }}
+    .apex-hero-wordmark span {{
+        color: var(--apex-accent);
     }}
 
     /* Collapsed Rail: pure borderless centered SVG mark (zero box/circle, clickable -> Home) */
@@ -857,7 +901,13 @@ def _build_styles(is_dark: bool) -> str:
     .sb-divider {{
         border: none;
         border-top: 1px solid var(--apex-divider);
-        margin: 5px 2px;
+        margin: 6px 2px;
+    }}
+    .sb-divider-top {{
+        margin: 4px 2px 8px 2px;
+    }}
+    .sb-divider-bottom {{
+        margin: 0 2px 6px 2px;
     }}
     .sb-section-label {{
         display: block;
@@ -866,8 +916,8 @@ def _build_styles(is_dark: bool) -> str:
         letter-spacing: 0.13em;
         text-transform: uppercase;
         color: var(--apex-text-subtle) !important;
-        padding: 2px 10px 2px 10px;
-        margin: 0 0 2px 0 !important;
+        padding: 0 10px 3px 10px;
+        margin: 0 !important;
         line-height: 1.2;
         white-space: nowrap;
     }}
@@ -975,17 +1025,17 @@ def _build_styles(is_dark: bool) -> str:
 
     section[data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-tertiary"],
     section[data-testid="stSidebar"] .stButton button[kind="tertiary"] {{
-        background: var(--apex-hover-bg) !important;
-        border: 1px solid var(--apex-sidebar-border) !important;
+        background: transparent !important;
+        border: 1px solid transparent !important;
         color: var(--apex-text-muted) !important;
-        font-weight: 600 !important;
+        font-weight: 500 !important;
     }}
 
     section[data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-tertiary"]:hover,
     section[data-testid="stSidebar"] .stButton button[kind="tertiary"]:hover {{
-        background: var(--apex-accent-soft) !important;
-        border-color: var(--apex-accent-border) !important;
-        color: var(--apex-accent-strong) !important;
+        background: var(--apex-hover-bg) !important;
+        border-color: transparent !important;
+        color: var(--apex-text) !important;
     }}
 
     /* ════ COLLAPSED ICON RAIL — SINGLE DEAD-CENTER ICON PER ITEM ════ */
@@ -1069,68 +1119,72 @@ def _build_styles(is_dark: bool) -> str:
 
     {rail_tooltips}
 
-    /* ════ WORKSPACE STATUS CARD (FULL vs COMPACT DOTS) ════ */
+    /* ════ WORKSPACE STATUS BLOCK (CALM, LOW-KEY TELEMETRY) ════ */
     .sb-status-full {{
-        background: var(--apex-hover-bg);
-        border: 1px solid var(--apex-sidebar-border);
-        border-radius: 9px;
-        padding: 7px 10px;
-        margin: 1px 0 5px 0;
+        background: transparent;
+        border: none;
+        border-radius: 8px;
+        padding: 4px 10px 6px 10px;
+        margin: 0 0 2px 0;
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 5px;
     }}
     .sb-status-row {{
         display: flex;
         align-items: center;
         gap: 8px;
-        font-size: 0.75rem;
-        color: var(--apex-text-muted);
+        font-size: 0.73rem;
+        color: var(--apex-text-subtle);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }}
     .sb-dot {{
-        width: 8px;
-        height: 8px;
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
         flex-shrink: 0;
     }}
     .sb-dot-ready {{
         background: #10B981;
-        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+        box-shadow: 0 0 0 2.5px rgba(16, 185, 129, 0.20);
     }}
     .sb-dot-idle {{
-        background: #94A3B8;
-        opacity: 0.65;
+        background: var(--apex-text-subtle);
+        opacity: 0.45;
     }}
     .sb-status-val {{
-        font-weight: 600;
-        color: var(--apex-text);
+        font-weight: 500;
+        color: var(--apex-text-subtle);
         overflow: hidden;
         text-overflow: ellipsis;
+    }}
+    .sb-status-val.is-ready {{
+        font-weight: 600;
+        color: var(--apex-text-muted);
     }}
     .sb-status-mini {{
         display: none;
         flex-direction: column;
         align-items: center;
-        gap: 5px;
-        padding: 2px 0 5px 0;
+        gap: 4px;
+        padding: 2px 0 4px 0;
         margin-bottom: 2px;
     }}
     .sb-mini-pill {{
         width: 36px;
-        height: 22px;
+        height: 20px;
         border-radius: 999px;
-        background: var(--apex-hover-bg);
-        border: 1px solid var(--apex-sidebar-border);
+        background: transparent;
+        border: 1px solid transparent;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 4px;
-        font-size: 0.68rem;
-        font-weight: 700;
-        color: var(--apex-text-muted);
+        font-size: 0.67rem;
+        font-weight: 600;
+        color: var(--apex-text-subtle);
     }}
 
     {_SB_CLOSED} .sb-status-full {{
@@ -1184,13 +1238,13 @@ def _build_styles(is_dark: bool) -> str:
     .apex-stepper {{
         display: grid;
         grid-template-columns: repeat(6, 1fr);
-        gap: 10px;
+        gap: 8px;
     }}
     .apex-step-item {{
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 8px 10px;
+        gap: 7px;
+        padding: 7px 8px;
         border-radius: 11px;
         background: var(--apex-hover-bg);
         border: 1px solid var(--apex-card-border);
@@ -1205,13 +1259,13 @@ def _build_styles(is_dark: bool) -> str:
         box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.14);
     }}
     .apex-step-num {{
-        width: 24px;
-        height: 24px;
+        width: 22px;
+        height: 22px;
         border-radius: 50%;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 0.72rem;
+        font-size: 0.68rem;
         font-weight: 800;
         flex-shrink: 0;
         background: var(--apex-chip-bg);
@@ -1234,7 +1288,7 @@ def _build_styles(is_dark: bool) -> str:
         flex-direction: column;
     }}
     .apex-step-name {{
-        font-size: 0.78rem;
+        font-size: 0.74rem;
         font-weight: 700;
         color: var(--apex-text);
         white-space: nowrap;
@@ -1243,7 +1297,7 @@ def _build_styles(is_dark: bool) -> str:
         line-height: 1.2;
     }}
     .apex-step-sub {{
-        font-size: 0.68rem;
+        font-size: 0.65rem;
         color: var(--apex-text-muted);
         white-space: nowrap;
         overflow: hidden;
@@ -1847,21 +1901,25 @@ def _render_status_block() -> None:
     if df is not None:
         rows, cols = df.shape
         ds_dot = "sb-dot-ready"
+        ds_val_cls = "sb-status-val is-ready"
         ds_label = f"{escape(str(file_name))} · {rows:,}×{cols}"
         ds_tooltip = f"Dataset loaded: {escape(str(file_name))} ({rows:,} rows × {cols} cols)"
         ds_short = "OK"
     else:
         ds_dot = "sb-dot-idle"
+        ds_val_cls = "sb-status-val"
         ds_label = "No dataset loaded"
         ds_tooltip = "No dataset loaded yet"
         ds_short = "—"
 
     if n_models > 0:
         m_dot = "sb-dot-ready"
+        m_val_cls = "sb-status-val is-ready"
         m_label = f"{n_models} model{'s' if n_models != 1 else ''} trained"
         m_tooltip = f"{n_models} trained model(s) ready"
     else:
         m_dot = "sb-dot-idle"
+        m_val_cls = "sb-status-val"
         m_label = "No models trained"
         m_tooltip = "No models trained yet"
 
@@ -1870,11 +1928,11 @@ def _render_status_block() -> None:
         <div class="sb-status-full">
             <div class="sb-status-row" title="{ds_tooltip}">
                 <span class="sb-dot {ds_dot}"></span>
-                <span class="sb-status-val">{ds_label}</span>
+                <span class="{ds_val_cls}">{ds_label}</span>
             </div>
             <div class="sb-status-row" title="{m_tooltip}">
                 <span class="sb-dot {m_dot}"></span>
-                <span class="sb-status-val">{m_label}</span>
+                <span class="{m_val_cls}">{m_label}</span>
             </div>
         </div>
         <div class="sb-status-mini">
@@ -1912,7 +1970,7 @@ def render_sidebar() -> str:
     with st.sidebar:
         _render_brand_block(is_dark)
 
-        st.markdown('<hr class="sb-divider">', unsafe_allow_html=True)
+        st.markdown('<hr class="sb-divider sb-divider-top">', unsafe_allow_html=True)
         st.markdown('<div class="sb-section-label">Workspace</div>', unsafe_allow_html=True)
 
         for slug, icon, label, _tooltip, page_key in NAV_ITEMS:
@@ -1927,7 +1985,7 @@ def render_sidebar() -> str:
                 args=(page_key,),
             )
 
-        st.markdown('<hr class="sb-divider">', unsafe_allow_html=True)
+        st.markdown('<hr class="sb-divider sb-divider-bottom">', unsafe_allow_html=True)
         _render_status_block()
 
         theme_icon = ":material/light_mode:" if is_dark else ":material/dark_mode:"
@@ -1940,7 +1998,5 @@ def render_sidebar() -> str:
             width="stretch",
             on_click=_toggle_theme,
         )
-
-        st.markdown('<p class="sb-version">ApexML v1.0 · Enterprise ML</p>', unsafe_allow_html=True)
 
     return st.session_state["current_page"]

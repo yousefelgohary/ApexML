@@ -24,7 +24,7 @@ st.set_page_config(
 )
 
 # ── Imports ───────────────────────────────────────────────────────────────────
-from components.sidebar import render_sidebar, HERO_SVG_LIGHT, HERO_SVG_DARK
+from components.sidebar import render_sidebar, MARK_SVG_LIGHT, MARK_SVG_DARK
 from utils.ui_helpers import get_image_base64, svg_icon
 
 
@@ -278,25 +278,25 @@ def render_home():
     """Home / landing page structured as a guided ML User Journey."""
     is_dark = st.session_state.get("theme") == "Dark"
 
-    # ── Hero Header (crisp vector SVG logo — zero blur, instant load) ────────
-    hero_svg_path = HERO_SVG_DARK if is_dark else HERO_SVG_LIGHT
-    hero_b64 = get_image_base64(hero_svg_path)
-    if hero_b64:
-        hero_logo = (
-            f'<img src="data:image/svg+xml;base64,{hero_b64}" alt="ApexML" '
-            f'style="width: 212px; max-width: 66vw; height: auto; display: block;" />'
-        )
-    else:
-        hero_logo = '<h1 style="font-size:2.4rem;font-weight:800;margin:0;">Apex<span style="color:#10B981;">ML</span></h1>'
+    # ── Hero Header (pure SVG mark + unified Plus Jakarta Sans wordmark) ─────
+    mark_svg_path = MARK_SVG_DARK if is_dark else MARK_SVG_LIGHT
+    mark_b64 = get_image_base64(mark_svg_path)
+    mark_img = (
+        f'<img src="data:image/svg+xml;base64,{mark_b64}" alt="ApexML" '
+        f'style="width: 82px; height: 82px; display: block;" />'
+        if mark_b64
+        else ""
+    )
 
     st.markdown(
         f"""
         <div style="display:flex; flex-direction:column; align-items:center; text-align:center; margin-bottom: 4px;">
-            <div style="display:inline-flex; align-items:center; justify-content:center; padding: 2px 10px;">
-                {hero_logo}
+            <div style="display:inline-flex; flex-direction:column; align-items:center; justify-content:center;">
+                {mark_img}
+                <div class="apex-hero-wordmark">Apex<span>ML</span></div>
             </div>
             <p class="apex-slogan" style="color:#10B981; font-style:italic;
-               font-weight:700; font-size:0.98rem; margin:6px 0 4px 0;">
+               font-weight:700; font-size:0.96rem; margin:4px 0 4px 0;">
                 Elevating Data. Maximizing Metrics.
             </p>
             <p style="color: var(--apex-text-muted); font-size: 0.90rem; max-width: 660px; margin: 0;">
@@ -371,9 +371,9 @@ def render_home():
 
     st.markdown("<div style='height: 18px;'></div>", unsafe_allow_html=True)
     st.markdown(
-        "<div style='text-align:center; color: var(--apex-text-subtle); font-size: 0.80rem; "
+        "<div style='text-align:center; color: var(--apex-text-subtle); opacity: 0.72; font-size: 0.72rem; "
         "padding-top: 12px; border-top: 1px solid var(--apex-divider);'>"
-        "ApexML v1.0 · Built for ML Excellence"
+        "ApexML · v1.0"
         "</div>",
         unsafe_allow_html=True,
     )
