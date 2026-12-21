@@ -1,23 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 132" fill="none" role="img" aria-label="ApexML — Elevating Data. Maximizing Metrics.">
-  <defs>
-    <linearGradient id="apex-hero-l" x1="80" y1="86" x2="165" y2="28" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#059669"/>
-      <stop offset="55%" stop-color="#10B981"/>
-      <stop offset="100%" stop-color="#34D399"/>
-    </linearGradient>
-  </defs>
-  <!-- Centered geometric emblem scaled cleanly from 48x48 mark -->
-  <g transform="translate(74, 4) scale(1.92)">
-    <path d="M22 5.5L5.5 38.5H12.4L22 18.8L29.1 33L34.1 29.7L22 5.5Z" fill="#0F172A"/>
-    <path d="M16 30.4L22 24.4L26.2 28.6L24.1 30.4L22 28.1L18.6 31.4L16 30.4Z" fill="#0F172A" opacity="0.88"/>
-    <path d="M12.2 39.2L21.8 31.6L28.2 35.6L41.4 18" stroke="url(#apex-hero-l)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M35.2 19.3L42.5 16.5L41.8 24.3" stroke="url(#apex-hero-l)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="12.2" cy="39.2" r="2.9" fill="#059669"/>
-    <circle cx="21.8" cy="31.6" r="2.7" fill="#10B981"/>
-    <circle cx="28.2" cy="35.6" r="2.7" fill="#10B981"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 148" fill="none" role="img" aria-label="ApexML — Elevating Data. Maximizing Metrics.">
+  <g transform="translate(72, 4) scale(1.16)">
+    <path d="M46 5.5 L72.4 46 L70.5 48.3 L57.7 35.2 L55 38.2 L45.7 23.3 L27.5 53.1 L43 42.4 L60.2 59.1 L56.5 62.4 L46.8 54.4 A6.8 6.8 0 0 0 35.6 56.2 L27 63.6 A6.8 6.8 0 0 0 18.1 69.4 L4 69.4 Z" fill="#0E2843"/>
+    <polyline points="24.9,70.1 41.8,59 56.8,68.1 68.8,56.9 88.2,34" fill="none" stroke="#05B074" stroke-width="3.9" stroke-linejoin="miter" stroke-miterlimit="6" stroke-linecap="butt"/>
+    <circle cx="24.9" cy="70.1" r="4.35" fill="#05B074"/>
+    <circle cx="41.8" cy="59" r="4.35" fill="#05B074"/>
+    <circle cx="68.8" cy="56.9" r="4.75" fill="#05B074"/>
+    <polygon points="95.9,24.9 81.8,29.8 93,39.7" fill="#05B074"/>
   </g>
-  <!-- Crisp geometric wordmark -->
-  <text x="120" y="122" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="36" font-weight="800" letter-spacing="-1.2">
-    <tspan fill="#0F172A">Apex</tspan><tspan fill="#10B981">ML</tspan>
+  <text x="130" y="132" text-anchor="middle" font-family="'Plus Jakarta Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="38" font-weight="800" letter-spacing="-1.4">
+    <tspan fill="#0E2843">Apex</tspan><tspan fill="#05B074">ML</tspan>
   </text>
 </svg>

@@ -283,7 +283,7 @@ def render_home():
     mark_b64 = get_image_base64(mark_svg_path)
     mark_img = (
         f'<img src="data:image/svg+xml;base64,{mark_b64}" alt="ApexML" '
-        f'style="width: 82px; height: 82px; display: block;" />'
+        f'style="width: 108px; height: 86px; display: block;" />'
         if mark_b64
         else ""
     )
@@ -310,7 +310,7 @@ def render_home():
     # ── Live 6-Step User Journey Stepper + Primary Next-Step CTA ────────────
     cta_label, cta_page = _render_live_journey_bar()
 
-    c_left, c_mid, c_right = st.columns([2, 2, 2])
+    c_left, c_mid, c_right = st.columns([1.2, 2.6, 1.2])
     with c_mid:
         st.button(
             cta_label,

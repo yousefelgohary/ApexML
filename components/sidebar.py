@@ -801,8 +801,8 @@ def _build_styles(is_dark: bool) -> str:
 
     section[data-testid="stSidebar"] .st-key-sb_brand_home.st-key-sb_brand_home button::before {{
         content: "";
-        width: 30px;
-        height: 30px;
+        width: 34px;
+        height: 28px;
         flex-shrink: 0;
         display: block;
         background-image: url("{mark_data_uri}");
@@ -882,8 +882,8 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     {_SB_CLOSED} .st-key-sb_brand_home.st-key-sb_brand_home button::before {{
-        width: 31px;
-        height: 31px;
+        width: 34px;
+        height: 28px;
     }}
 
     {_SB_CLOSED} .st-key-sb_brand_home.st-key-sb_brand_home button:hover::before {{
@@ -1304,6 +1304,28 @@ def _build_styles(is_dark: bool) -> str:
         line-height: 1.25;
     }}
 
+    /* Equal-Height Module Cards per Row (all Open Module buttons align on exact same baseline) */
+    [data-testid="stHorizontalBlock"]:has(.apex-module-card) {{
+        align-items: stretch !important;
+    }}
+    [data-testid="stHorizontalBlock"]:has(.apex-module-card) > [data-testid="stColumn"] {{
+        display: flex !important;
+        flex-direction: column !important;
+    }}
+    [data-testid="stHorizontalBlock"]:has(.apex-module-card) > [data-testid="stColumn"] > div,
+    [data-testid="stHorizontalBlock"]:has(.apex-module-card) [data-testid="stVerticalBlock"] {{
+        flex: 1 1 auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }}
+    [data-testid="stHorizontalBlock"]:has(.apex-module-card) [data-testid="stElementContainer"]:has(.apex-module-card),
+    [data-testid="stHorizontalBlock"]:has(.apex-module-card) [data-testid="stElementContainer"]:has(.apex-module-card) > div,
+    [data-testid="stHorizontalBlock"]:has(.apex-module-card) [data-testid="stElementContainer"]:has(.apex-module-card) [data-testid="stMarkdownContainer"] {{
+        flex: 1 1 auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+    }}
+
     /* Module Card Step Pill */
     .apex-module-card {{
         background: var(--apex-surface);
@@ -1313,7 +1335,10 @@ def _build_styles(is_dark: bool) -> str:
         padding: 18px 20px;
         margin-bottom: 8px;
         box-shadow: var(--apex-shadow);
-        min-height: 186px;
+        min-height: 176px;
+        height: 100%;
+        flex: 1 1 auto;
+        box-sizing: border-box;
         display: flex;
         flex-direction: column;
         justify-content: flex-start;
@@ -1438,7 +1463,8 @@ def _build_styles(is_dark: bool) -> str:
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        flex-wrap: wrap;
+        gap: 8px 12px;
         padding: 10px 13px;
         border-radius: 11px;
         background: var(--apex-hover-bg);
@@ -1448,7 +1474,8 @@ def _build_styles(is_dark: bool) -> str:
         display: flex;
         align-items: center;
         gap: 11px;
-        min-width: 0;
+        flex: 1 1 170px;
+        min-width: 150px;
     }}
     .apex-wf-idx {{
         width: 26px;
@@ -1474,12 +1501,16 @@ def _build_styles(is_dark: bool) -> str:
         font-weight: 700;
         color: var(--apex-text);
         line-height: 1.25;
+        word-break: normal;
+        overflow-wrap: break-word;
     }}
     .apex-wf-sub {{
         font-size: 0.74rem;
         color: var(--apex-text-muted);
         line-height: 1.3;
         margin-top: 2px;
+        word-break: normal;
+        overflow-wrap: break-word;
     }}
     .apex-wf-tag {{
         font-size: 0.71rem;
@@ -1613,8 +1644,8 @@ def _build_styles(is_dark: bool) -> str:
         font-variant-numeric: tabular-nums;
     }}
 
-    /* ════ MAIN CONTENT LAYOUT & GLOBAL POLISH ════ */
-    section[data-testid="stMain"],
+    /* ════ MAIN CONTENT LAYOUT, REFINED HEADINGS & CONTAINER QUERIES ════ */
+    [data-testid="stMain"],
     section.main {{
         margin-left: 0 !important;
         flex: 1 1 auto !important;
@@ -1623,9 +1654,35 @@ def _build_styles(is_dark: bool) -> str:
 
     [data-testid="stMainBlockContainer"],
     .main .block-container {{
-        padding-top: 1.4rem !important;
+        padding-top: 1.25rem !important;
         padding-bottom: 2.2rem !important;
         max-width: 1400px !important;
+        container-type: inline-size;
+        container-name: apex-main;
+    }}
+
+    /* Refined Executive Heading Scale (Vercel / Supabase / LangSmith proportions) */
+    [data-testid="stMain"] h1 {{
+        font-family: var(--apex-brand-font) !important;
+        font-size: 1.65rem !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.025em !important;
+        line-height: 1.25 !important;
+        padding: 0.15rem 0 0.35rem 0 !important;
+        margin-bottom: 0.15rem !important;
+    }}
+    [data-testid="stMain"] h2 {{
+        font-family: var(--apex-brand-font) !important;
+        font-size: 1.20rem !important;
+        font-weight: 700 !important;
+        letter-spacing: -0.015em !important;
+        line-height: 1.3 !important;
+        padding: 0.25rem 0 0.3rem 0 !important;
+    }}
+    [data-testid="stMain"] h3 {{
+        font-size: 1.04rem !important;
+        font-weight: 600 !important;
+        line-height: 1.35 !important;
     }}
 
     /* Allow multiselect pills to wrap cleanly inside the box while keeping X / chevron on the right */
@@ -1736,19 +1793,67 @@ def _build_styles(is_dark: bool) -> str:
         display: inline-block;
     }}
 
-    /* ════ RESPONSIVE BREAKPOINTS (TABLET & MOBILE) ════ */
+    /* ════ CONTAINER-AWARE RESPONSIVE LAYOUTS (SPLIT-SCREEN, TABLET & MOBILE) ════ */
+    @container apex-main (max-width: 840px) {{
+        .apex-showcase-pair {{
+            grid-template-columns: 1fr !important;
+        }}
+        .apex-stepper {{
+            grid-template-columns: repeat(3, 1fr) !important;
+        }}
+    }}
+
+    @container apex-main (max-width: 720px) {{
+        [data-testid="stHorizontalBlock"]:has(.apex-module-card) {{
+            flex-wrap: wrap !important;
+            gap: 14px !important;
+        }}
+        [data-testid="stHorizontalBlock"]:has(.apex-module-card) > [data-testid="stColumn"] {{
+            flex: 1 1 230px !important;
+            min-width: 220px !important;
+            width: auto !important;
+        }}
+        .apex-algo-grid {{
+            grid-template-columns: 1fr !important;
+        }}
+        .apex-algo-group.span-2 {{
+            grid-column: span 1 !important;
+        }}
+    }}
+
+    @container apex-main (max-width: 480px) {{
+        .apex-stepper {{
+            grid-template-columns: repeat(2, 1fr) !important;
+        }}
+        [data-testid="stHorizontalBlock"]:has(.apex-module-card) > [data-testid="stColumn"] {{
+            flex: 1 1 100% !important;
+            min-width: 100% !important;
+        }}
+        .apex-wf-row {{
+            flex-direction: column !important;
+            align-items: flex-start !important;
+        }}
+    }}
+
+    /* Viewport-level fallbacks & Sidebar responsive behavior */
     @media (max-width: 1180px) {{
         .apex-stepper {{
             grid-template-columns: repeat(3, 1fr);
         }}
     }}
 
+    @media (max-width: 1120px) {{
+        .apex-showcase-pair {{
+            grid-template-columns: 1fr;
+        }}
+    }}
+
     @media (max-width: 1024px) and (min-width: 769px) {{
         {_SB_OPEN} {{
-            width: 248px !important;
-            min-width: 248px !important;
-            max-width: 248px !important;
-            flex-basis: 248px !important;
+            width: 244px !important;
+            min-width: 244px !important;
+            max-width: 244px !important;
+            flex-basis: 244px !important;
         }}
         {_SB_CLOSED} {{
             width: 68px !important;
@@ -1758,12 +1863,6 @@ def _build_styles(is_dark: bool) -> str:
         }}
         .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"] {{
             left: 19px !important;
-        }}
-    }}
-
-    @media (max-width: 900px) {{
-        .apex-showcase-pair {{
-            grid-template-columns: 1fr;
         }}
     }}
 
@@ -1782,7 +1881,22 @@ def _build_styles(is_dark: bool) -> str:
             align-items: flex-start;
         }}
 
-        /* Collapsed on mobile: compact fixed left icon rail */
+        /* Compact mobile heading scale */
+        [data-testid="stMain"] h1 {{
+            font-size: 1.30rem !important;
+            line-height: 1.28 !important;
+        }}
+        [data-testid="stMain"] h2 {{
+            font-size: 1.06rem !important;
+        }}
+        [data-testid="stMain"] h3 {{
+            font-size: 0.95rem !important;
+        }}
+        .apex-hero-wordmark {{
+            font-size: 2.05rem !important;
+        }}
+
+        /* Collapsed on mobile: slim 54px fixed left icon rail */
         {_SB_CLOSED} {{
             position: fixed !important;
             top: 0 !important;
@@ -1790,29 +1904,29 @@ def _build_styles(is_dark: bool) -> str:
             bottom: 0 !important;
             height: 100vh !important;
             height: 100dvh !important;
-            width: 58px !important;
-            min-width: 58px !important;
-            max-width: 58px !important;
-            flex-basis: 58px !important;
+            width: 54px !important;
+            min-width: 54px !important;
+            max-width: 54px !important;
+            flex-basis: 54px !important;
             z-index: 999990 !important;
             box-shadow: 2px 0 10px rgba(15, 23, 42, 0.06) !important;
         }}
         {_SB_CLOSED} [data-testid="stSidebarContent"] {{
-            padding: 0 5px 12px 5px !important;
+            padding: 0 4px 12px 4px !important;
             overflow-x: hidden !important;
             overflow-y: auto !important;
         }}
         {_SB_CLOSED} .stButton button {{
-            width: 40px !important;
-            min-width: 40px !important;
-            max-width: 40px !important;
-            height: 38px !important;
-            min-height: 38px !important;
+            width: 38px !important;
+            min-width: 38px !important;
+            max-width: 38px !important;
+            height: 37px !important;
+            min-height: 37px !important;
             border-radius: 10px !important;
         }}
-        {_SB_CLOSED} .st-key-sb_brand_home button::before {{
+        {_SB_CLOSED} .st-key-sb_brand_home.st-key-sb_brand_home button::before {{
             width: 28px;
-            height: 28px;
+            height: 23px;
         }}
         {_SB_CLOSED} .stButton button [data-testid="stIconMaterial"] {{
             font-size: 19px !important;
@@ -1823,7 +1937,7 @@ def _build_styles(is_dark: bool) -> str:
             display: none !important;
         }}
         .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"] {{
-            left: 14px !important;
+            left: 12px !important;
         }}
 
         /* Expanded on mobile: smooth overlay drawer with dimmed backdrop */
@@ -1834,28 +1948,35 @@ def _build_styles(is_dark: bool) -> str:
             bottom: 0 !important;
             height: 100vh !important;
             height: 100dvh !important;
-            width: min(272px, 82vw) !important;
-            min-width: min(272px, 82vw) !important;
-            max-width: min(272px, 82vw) !important;
-            flex-basis: min(272px, 82vw) !important;
+            width: min(268px, 82vw) !important;
+            min-width: min(268px, 82vw) !important;
+            max-width: min(268px, 82vw) !important;
+            flex-basis: min(268px, 82vw) !important;
             z-index: 999995 !important;
             box-shadow: 0 0 0 100vmax rgba(15, 23, 42, 0.50), 6px 0 28px rgba(0, 0, 0, 0.28) !important;
         }}
 
-        /* Reserve exact 58px left space for the mobile icon rail so main content NEVER clips */
-        section[data-testid="stMain"],
+        /* Tag-agnostic strict 54px left clearance for mobile main area (works on Streamlit 1.65 & 1.69+) */
+        [data-testid="stMain"],
         section.main {{
-            padding-left: 58px !important;
-            width: 100% !important;
+            margin-left: 54px !important;
+            padding-left: 0 !important;
+            width: calc(100vw - 54px) !important;
+            max-width: calc(100vw - 54px) !important;
             box-sizing: border-box !important;
+            overflow-x: hidden !important;
         }}
 
         [data-testid="stMainBlockContainer"],
-        .main .block-container {{
-            padding-left: 1rem !important;
-            padding-right: 1rem !important;
-            padding-top: 1rem !important;
+        .main .block-container,
+        .block-container {{
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-left: 14px !important;
+            padding-right: 14px !important;
+            padding-top: 0.9rem !important;
             padding-bottom: 1.5rem !important;
+            box-sizing: border-box !important;
         }}
     }}
 
