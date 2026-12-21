@@ -14,7 +14,12 @@ from pathlib import Path
 import streamlit as st
 from utils.ui_helpers import get_image_base64
 
-LOGO_PATH = str(Path(__file__).parent.parent / "assets" / "ApexML_Logo.png")
+ASSETS_DIR = Path(__file__).parent.parent / "assets"
+LOGO_PATH = str(ASSETS_DIR / "ApexML_Logo.png")
+MARK_SVG_LIGHT = str(ASSETS_DIR / "apexml_mark.svg")
+MARK_SVG_DARK = str(ASSETS_DIR / "apexml_mark_dark.svg")
+HERO_SVG_LIGHT = str(ASSETS_DIR / "apexml_hero.svg")
+HERO_SVG_DARK = str(ASSETS_DIR / "apexml_hero_dark.svg")
 
 # Navigation: (slug, material_icon, short_label, tooltip, page_key)
 NAV_ITEMS = [
@@ -27,33 +32,8 @@ NAV_ITEMS = [
     ("inference",  ":material/bolt:",              "Inference",           "Inference / Prediction",        "Inference / Prediction"),
 ]
 
-# Inline SVG mini brand emblem shown when the sidebar is collapsed to the icon rail
-_MINI_LOGO_SVG = """
-<svg viewBox="0 0 40 40" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ApexML">
-  <path d="M20 5L7.5 29.5H13.6L20 16.8L24.2 25.1L28.6 22.1L20 5Z" class="sb-svg-peak"/>
-  <path d="M11 31L18.2 24.4L23.2 27.6L32.8 15.8" stroke="#10B981" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M27.6 15.6L33.5 14.8L32.5 20.6" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="11" cy="31" r="2.7" fill="#10B981"/>
-  <circle cx="18.2" cy="24.4" r="2.4" fill="#10B981"/>
-  <circle cx="23.2" cy="27.6" r="2.4" fill="#10B981"/>
-</svg>
-""".strip()
-
-# Native dark-mode full ApexML lockup SVG (zero white box, vibrant emerald accent)
-DARK_LOGO_SVG = """
-<svg viewBox="0 0 220 132" width="136" height="82" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ApexML">
-  <path d="M110 8L56 84H79L110 38L127 64L142 54L110 8Z" fill="#F8FAFC"/>
-  <path d="M84 74L106 53L122 65" stroke="#F8FAFC" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.22"/>
-  <path d="M72 86L102 66L121 78L158 34" stroke="#10B981" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M142 33L162 29L157 49" stroke="#10B981" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="72" cy="86" r="6.8" fill="#10B981"/>
-  <circle cx="102" cy="66" r="6.2" fill="#10B981"/>
-  <circle cx="121" cy="78" r="6.2" fill="#10B981"/>
-  <text x="110" y="122" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="36" font-weight="800" letter-spacing="-1">
-    <tspan fill="#F8FAFC">Apex</tspan><tspan fill="#10B981">ML</tspan>
-  </text>
-</svg>
-""".strip()
+# Retained as fallback export for any caller referencing DARK_LOGO_SVG
+DARK_LOGO_SVG = Path(HERO_SVG_DARK).read_text(encoding="utf-8") if Path(HERO_SVG_DARK).exists() else ""
 
 
 # ─── Callbacks (single-pass state updates — zero extra st.rerun) ──────────────
@@ -91,6 +71,9 @@ def _build_rail_tooltip_css(is_dark: bool) -> str:
             f'{_SB_CLOSED} .st-key-nav_{slug} button::after {{ content: "{safe_tip}"; }}'
         )
     rules.append(
+        f'{_SB_CLOSED} .st-key-sb_brand_home button::after {{ content: "ApexML — Home"; }}'
+    )
+    rules.append(
         f'{_SB_CLOSED} .st-key-sb_theme_toggle button::after {{ content: "{theme_tip}"; }}'
     )
     rules.append(
@@ -104,6 +87,9 @@ def _build_rail_tooltip_css(is_dark: bool) -> str:
 
 def _build_styles(is_dark: bool) -> str:
     rail_tooltips = _build_rail_tooltip_css(is_dark)
+    mark_path = MARK_SVG_DARK if is_dark else MARK_SVG_LIGHT
+    mark_b64 = get_image_base64(mark_path)
+    mark_data_uri = f"data:image/svg+xml;base64,{mark_b64}" if mark_b64 else ""
 
     if is_dark:
         theme_vars = """
@@ -547,7 +533,7 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     /* Streamlit 1.69+: when data-collapsed="true", stSidebarCollapseButton is unmounted,
-       so reveal stExpandSidebarButton and dock it dead-center inside the collapsed rail header */
+       so reveal stExpandSidebarButton and dock it cleanly inside the collapsed rail header */
     .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"] {{
         display: inline-flex !important;
         visibility: visible !important;
@@ -555,36 +541,35 @@ def _build_styles(is_dark: bool) -> str:
         pointer-events: auto !important;
         position: fixed !important;
         top: 8px !important;
-        left: 20px !important;
+        left: 22px !important;
         z-index: 999998 !important;
-        width: 34px !important;
-        height: 34px !important;
-        min-width: 34px !important;
-        min-height: 34px !important;
+        width: 30px !important;
+        height: 30px !important;
+        min-width: 30px !important;
+        min-height: 30px !important;
         padding: 0 !important;
         margin: 0 !important;
         overflow: visible !important;
-        border-radius: 9px !important;
-        border: 1px solid var(--apex-accent-border) !important;
-        background: var(--apex-accent-soft) !important;
-        color: var(--apex-accent-strong) !important;
+        border-radius: 8px !important;
+        border: 1px solid transparent !important;
+        background: transparent !important;
+        color: var(--apex-text-subtle) !important;
         align-items: center !important;
         justify-content: center !important;
         cursor: pointer !important;
-        transition: all 0.2s ease !important;
+        transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease !important;
     }}
     .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"]:hover {{
-        background: var(--apex-accent) !important;
-        border-color: var(--apex-accent) !important;
-        color: #FFFFFF !important;
-        transform: scale(1.04);
+        background: var(--apex-hover-bg) !important;
+        border-color: var(--apex-sidebar-border) !important;
+        color: var(--apex-text) !important;
     }}
     .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"] span,
     .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"],
     .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"] svg {{
         color: inherit !important;
         fill: currentColor !important;
-        font-size: 20px !important;
+        font-size: 18px !important;
         line-height: 1 !important;
     }}
 
@@ -610,10 +595,10 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     {_SB_OPEN} {{
-        width: 264px !important;
-        min-width: 264px !important;
-        max-width: 264px !important;
-        flex-basis: 264px !important;
+        width: 276px !important;
+        min-width: 276px !important;
+        max-width: 276px !important;
+        flex-basis: 276px !important;
     }}
 
     {_SB_CLOSED} {{
@@ -631,7 +616,7 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {{
-        padding: 0 12px 12px 12px !important;
+        padding: 0 12px 10px 12px !important;
         width: 100% !important;
         min-width: 0 !important;
         overflow-x: hidden !important;
@@ -643,14 +628,14 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     {_SB_CLOSED} [data-testid="stSidebarContent"] {{
-        padding: 0 8px 12px 8px !important;
+        padding: 0 8px 10px 8px !important;
         width: 100% !important;
         min-width: 0 !important;
         visibility: visible !important;
         opacity: 1 !important;
     }}
 
-    @media (min-height: 640px) and (min-width: 769px) {{
+    @media (min-height: 520px) and (min-width: 769px) {{
         {_SB_CLOSED} [data-testid="stSidebarContent"] {{
             overflow: visible !important;
         }}
@@ -658,14 +643,14 @@ def _build_styles(is_dark: bool) -> str:
 
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{
         padding-top: 0 !important;
-        padding-bottom: 6px !important;
+        padding-bottom: 4px !important;
         width: 100% !important;
         visibility: visible !important;
         opacity: 1 !important;
     }}
 
     section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{
-        gap: 5px !important;
+        gap: 3px !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stElementContainer"] {{
         margin: 0 !important;
@@ -674,20 +659,24 @@ def _build_styles(is_dark: bool) -> str:
         margin-bottom: 0 !important;
     }}
 
-    /* ════ SIDEBAR HEADER & COLLAPSE/EXPAND TOGGLE BUTTON ════ */
+    /* ════ SIDEBAR HEADER & CALM GHOST COLLAPSE/EXPAND TOGGLE ════ */
     section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {{
-        height: 44px !important;
-        min-height: 44px !important;
+        height: 54px !important;
+        min-height: 54px !important;
         margin-bottom: 0 !important;
-        padding: 8px 2px 2px 2px !important;
+        padding: 10px 0 4px 0 !important;
         display: flex !important;
         align-items: center !important;
         justify-content: flex-end !important;
+        pointer-events: none !important;
     }}
 
     {_SB_CLOSED} [data-testid="stSidebarHeader"] {{
+        height: 42px !important;
+        min-height: 42px !important;
         justify-content: center !important;
-        padding: 8px 0 4px 0 !important;
+        padding: 8px 0 2px 0 !important;
+        pointer-events: auto !important;
     }}
 
     section[data-testid="stSidebar"] [data-testid="stLogoSpacer"] {{
@@ -701,44 +690,53 @@ def _build_styles(is_dark: bool) -> str:
         align-items: center !important;
         justify-content: center !important;
         margin: 0 !important;
+        pointer-events: auto !important;
+        position: relative !important;
+        z-index: 10 !important;
     }}
 
     section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button {{
         position: relative !important;
-        width: 34px !important;
-        height: 34px !important;
-        min-width: 34px !important;
-        min-height: 34px !important;
+        width: 30px !important;
+        height: 30px !important;
+        min-width: 30px !important;
+        min-height: 30px !important;
         padding: 0 !important;
-        border-radius: 9px !important;
-        border: 1px solid var(--apex-sidebar-border) !important;
-        background: var(--apex-hover-bg) !important;
-        color: var(--apex-text-muted) !important;
+        border-radius: 8px !important;
+        border: 1px solid transparent !important;
+        background: transparent !important;
+        color: var(--apex-text-subtle) !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
         cursor: pointer !important;
-        transition: all 0.2s ease !important;
+        transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease !important;
     }}
 
     section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button:hover {{
-        background: var(--apex-accent-soft) !important;
-        border-color: var(--apex-accent-border) !important;
-        color: var(--apex-accent-strong) !important;
-        transform: scale(1.04);
+        background: var(--apex-hover-bg) !important;
+        border-color: var(--apex-sidebar-border) !important;
+        color: var(--apex-text) !important;
     }}
 
     section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button [data-testid="stIconMaterial"],
     section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button svg {{
         color: inherit !important;
-        transition: transform 0.26s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        font-size: 18px !important;
+        transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1) !important;
         transform: rotate(0deg) !important;
     }}
 
     {_SB_CLOSED} [data-testid="stSidebarCollapseButton"] button {{
-        background: var(--apex-accent-soft) !important;
-        border-color: var(--apex-accent-border) !important;
-        color: var(--apex-accent-strong) !important;
+        background: transparent !important;
+        border-color: transparent !important;
+        color: var(--apex-text-subtle) !important;
+    }}
+
+    {_SB_CLOSED} [data-testid="stSidebarCollapseButton"] button:hover {{
+        background: var(--apex-hover-bg) !important;
+        border-color: var(--apex-sidebar-border) !important;
+        color: var(--apex-text) !important;
     }}
 
     {_SB_CLOSED} [data-testid="stSidebarCollapseButton"] button [data-testid="stIconMaterial"],
@@ -746,82 +744,144 @@ def _build_styles(is_dark: bool) -> str:
         transform: rotate(180deg) !important;
     }}
 
-    /* ════ BRAND IDENTITY BLOCK (FULL vs MINI RAIL) ════ */
-    .sb-brand-full {{
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        padding: 0 4px 4px 4px;
-        min-width: 210px;
-    }}
-    .sb-brand-logo-wrap {{
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 3px;
-    }}
-    .sb-brand-logo-img {{
-        width: 132px;
-        max-width: 100%;
-        height: auto;
-        display: block;
-    }}
-    .sb-slogan {{
-        color: var(--apex-accent) !important;
-        font-size: 0.69rem;
-        font-weight: 600;
-        font-style: italic;
-        letter-spacing: 0.005em;
-        margin: 0 !important;
-        padding: 0 4px;
-        line-height: 1.3;
-        white-space: normal;
-        word-break: keep-all;
-    }}
-    .sb-brand-mini {{
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 2px 0 4px 0;
-    }}
-    .sb-mini-badge {{
-        width: 40px;
-        height: 40px;
-        border-radius: 11px;
-        background: var(--apex-hover-bg);
-        border: 1px solid var(--apex-sidebar-border);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--apex-peak-color);
-    }}
-    .sb-svg-peak {{
-        fill: var(--apex-peak-color);
+    /* ════ CLICKABLE SVG BRAND HEADER (UNIFIED TOP BAR IN EXPANDED · PURE MARK IN RAIL) ════ */
+    {_SB_OPEN} .st-key-sb_brand_home {{
+        margin-top: -48px !important;
+        width: calc(100% - 34px) !important;
+        position: relative !important;
+        z-index: 6 !important;
     }}
 
-    {_SB_CLOSED} .sb-brand-full {{
-        display: none !important;
-    }}
-    {_SB_CLOSED} .sb-brand-mini {{
+    section[data-testid="stSidebar"] .st-key-sb_brand_home.st-key-sb_brand_home button {{
+        width: 100% !important;
+        height: 46px !important;
+        min-height: 46px !important;
+        padding: 3px 4px !important;
+        border-radius: 10px !important;
+        border: 1px solid transparent !important;
+        background: transparent !important;
+        box-shadow: none !important;
         display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
+        cursor: pointer !important;
+        transition: background-color 0.16s ease !important;
+    }}
+
+    section[data-testid="stSidebar"] .st-key-sb_brand_home.st-key-sb_brand_home button:hover {{
+        background: var(--apex-hover-bg) !important;
+        border-color: transparent !important;
+    }}
+
+    section[data-testid="stSidebar"] .st-key-sb_brand_home.st-key-sb_brand_home button::before {{
+        content: "";
+        width: 29px;
+        height: 29px;
+        flex-shrink: 0;
+        display: block;
+        background-image: url("{mark_data_uri}");
+        background-size: contain;
+        background-position: center;
+        background-repeat: no-repeat;
+        transition: transform 0.18s ease;
+    }}
+
+    section[data-testid="stSidebar"] .st-key-sb_brand_home.st-key-sb_brand_home button:hover::before {{
+        transform: scale(1.05);
+    }}
+
+    section[data-testid="stSidebar"] .st-key-sb_brand_home.st-key-sb_brand_home button [data-testid="stMarkdownContainer"] {{
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        justify-content: center !important;
+        min-width: 0 !important;
+        overflow: visible !important;
+    }}
+
+    section[data-testid="stSidebar"] .st-key-sb_brand_home.st-key-sb_brand_home button [data-testid="stMarkdownContainer"] p {{
+        font-size: 1.04rem !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.025em !important;
+        line-height: 1.15 !important;
+        color: var(--apex-text) !important;
+        margin: 0 !important;
+    }}
+
+    section[data-testid="stSidebar"] .st-key-sb_brand_home.st-key-sb_brand_home button [data-testid="stMarkdownContainer"] p span {{
+        color: var(--apex-accent) !important;
+    }}
+
+    {_SB_OPEN} .st-key-sb_brand_home.st-key-sb_brand_home button [data-testid="stMarkdownContainer"]::after {{
+        content: "Elevating Data. Maximizing Metrics.";
+        display: block;
+        font-size: 0.58rem;
+        font-weight: 500;
+        color: var(--apex-text-muted);
+        letter-spacing: -0.005em;
+        line-height: 1.25;
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: visible;
+    }}
+
+    /* Collapsed Rail: pure borderless centered SVG mark (zero box/circle, clickable -> Home) */
+    {_SB_CLOSED} .st-key-sb_brand_home {{
+        margin-top: 0 !important;
+        width: 100% !important;
+        display: flex !important;
+        justify-content: center !important;
+    }}
+
+    {_SB_CLOSED} .st-key-sb_brand_home.st-key-sb_brand_home button {{
+        width: 44px !important;
+        min-width: 44px !important;
+        max-width: 44px !important;
+        height: 40px !important;
+        min-height: 40px !important;
+        padding: 0 !important;
+        gap: 0 !important;
+        justify-content: center !important;
+        align-items: center !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 10px !important;
+    }}
+
+    {_SB_CLOSED} .st-key-sb_brand_home.st-key-sb_brand_home button:hover {{
+        background: var(--apex-hover-bg) !important;
+    }}
+
+    {_SB_CLOSED} .st-key-sb_brand_home.st-key-sb_brand_home button::before {{
+        width: 31px;
+        height: 31px;
+    }}
+
+    {_SB_CLOSED} .st-key-sb_brand_home.st-key-sb_brand_home button:hover::before {{
+        transform: scale(1.08);
+    }}
+
+    {_SB_CLOSED} .st-key-sb_brand_home.st-key-sb_brand_home button > div {{
+        display: none !important;
     }}
 
     /* ════ DIVIDERS & SECTION LABELS ════ */
     .sb-divider {{
         border: none;
         border-top: 1px solid var(--apex-divider);
-        margin: 6px 2px;
+        margin: 5px 2px;
     }}
     .sb-section-label {{
         display: block;
-        font-size: 0.65rem;
+        font-size: 0.63rem;
         font-weight: 700;
         letter-spacing: 0.13em;
         text-transform: uppercase;
         color: var(--apex-text-subtle) !important;
-        padding: 2px 10px 4px 10px;
-        margin: 0 0 4px 0 !important;
+        padding: 2px 10px 2px 10px;
+        margin: 0 0 2px 0 !important;
         line-height: 1.2;
         white-space: nowrap;
     }}
@@ -839,11 +899,11 @@ def _build_styles(is_dark: bool) -> str:
     section[data-testid="stSidebar"] .stButton button {{
         position: relative !important;
         width: 100% !important;
-        min-height: 39px !important;
-        height: 39px !important;
-        padding: 0 12px !important;
-        border-radius: 10px !important;
-        font-size: 0.87rem !important;
+        min-height: 36px !important;
+        height: 36px !important;
+        padding: 0 11px !important;
+        border-radius: 9px !important;
+        font-size: 0.85rem !important;
         font-weight: 500 !important;
         box-shadow: none !important;
         display: flex !important;
@@ -949,17 +1009,17 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     {_SB_CLOSED} .stButton button {{
-        width: 46px !important;
-        min-width: 46px !important;
-        max-width: 46px !important;
-        height: 41px !important;
-        min-height: 41px !important;
+        width: 44px !important;
+        min-width: 44px !important;
+        max-width: 44px !important;
+        height: 38px !important;
+        min-height: 38px !important;
         padding: 0 !important;
         gap: 0 !important;
         margin: 0 auto !important;
         justify-content: center !important;
         align-items: center !important;
-        border-radius: 11px !important;
+        border-radius: 10px !important;
     }}
 
     {_SB_CLOSED} .stButton button [data-testid="stMarkdownContainer"] {{
@@ -1027,12 +1087,12 @@ def _build_styles(is_dark: bool) -> str:
     .sb-status-full {{
         background: var(--apex-hover-bg);
         border: 1px solid var(--apex-sidebar-border);
-        border-radius: 10px;
-        padding: 8px 11px;
-        margin: 2px 0 8px 0;
+        border-radius: 9px;
+        padding: 7px 10px;
+        margin: 1px 0 5px 0;
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 4px;
     }}
     .sb-status-row {{
         display: flex;
@@ -1068,9 +1128,9 @@ def _build_styles(is_dark: bool) -> str:
         display: none;
         flex-direction: column;
         align-items: center;
-        gap: 6px;
-        padding: 4px 0 8px 0;
-        margin-bottom: 4px;
+        gap: 5px;
+        padding: 2px 0 5px 0;
+        margin-bottom: 2px;
     }}
     .sb-mini-pill {{
         width: 36px;
@@ -1658,7 +1718,7 @@ def _build_styles(is_dark: bool) -> str:
             flex-basis: 68px !important;
         }}
         .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"] {{
-            left: 17px !important;
+            left: 19px !important;
         }}
     }}
 
@@ -1704,20 +1764,19 @@ def _build_styles(is_dark: bool) -> str:
             overflow-y: auto !important;
         }}
         {_SB_CLOSED} .stButton button {{
-            width: 42px !important;
-            min-width: 42px !important;
-            max-width: 42px !important;
-            height: 41px !important;
-            min-height: 41px !important;
-            border-radius: 11px !important;
+            width: 40px !important;
+            min-width: 40px !important;
+            max-width: 40px !important;
+            height: 38px !important;
+            min-height: 38px !important;
+            border-radius: 10px !important;
+        }}
+        {_SB_CLOSED} .st-key-sb_brand_home button::before {{
+            width: 28px;
+            height: 28px;
         }}
         {_SB_CLOSED} .stButton button [data-testid="stIconMaterial"] {{
-            font-size: 20px !important;
-        }}
-        {_SB_CLOSED} .sb-mini-badge {{
-            width: 38px;
-            height: 38px;
-            border-radius: 10px;
+            font-size: 19px !important;
         }}
         {_SB_CLOSED} .stButton button::after,
         {_SB_CLOSED} [data-testid="stSidebarCollapseButton"] button::after,
@@ -1725,7 +1784,7 @@ def _build_styles(is_dark: bool) -> str:
             display: none !important;
         }}
         .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"] {{
-            left: 12px !important;
+            left: 14px !important;
         }}
 
         /* Expanded on mobile: smooth overlay drawer with dimmed backdrop */
@@ -1769,31 +1828,18 @@ def _build_styles(is_dark: bool) -> str:
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 
 def _render_brand_block(is_dark: bool) -> None:
-    """Render both expanded brand lockup and collapsed mini emblem (CSS swaps them cleanly)."""
-    if is_dark:
-        logo_html = f'<div class="sb-brand-logo-wrap">{DARK_LOGO_SVG}</div>'
-    else:
-        logo_b64 = get_image_base64(LOGO_PATH)
-        if logo_b64:
-            logo_html = (
-                f'<div class="sb-brand-logo-wrap">'
-                f'<img src="data:image/png;base64,{logo_b64}" alt="ApexML" class="sb-brand-logo-img"/>'
-                f'</div>'
-            )
-        else:
-            logo_html = '<h2 style="margin:0 0 4px 0;font-weight:800;letter-spacing:-0.02em;">Apex<span style="color:#10B981;">ML</span></h2>'
-
-    st.markdown(
-        f"""
-        <div class="sb-brand-full">
-            {logo_html}
-            <p class="sb-slogan">Elevating Data. Maximizing Metrics.</p>
-        </div>
-        <div class="sb-brand-mini" title="ApexML — Elevating Data. Maximizing Metrics.">
-            <div class="sb-mini-badge">{_MINI_LOGO_SVG}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    """
+    Render the clickable SVG brand header (navigates to Home without losing session state).
+    - Expanded: clean horizontal bar aligned with the calm collapse button (SVG mark + ApexML + tagline).
+    - Collapsed: pure borderless SVG mark centered cleanly in the icon rail.
+    """
+    st.button(
+        "**Apex**:primary[**ML**]",
+        key="sb_brand_home",
+        type="secondary",
+        width="stretch",
+        on_click=_select_page,
+        args=("Home",),
     )
 
 

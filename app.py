@@ -24,7 +24,7 @@ st.set_page_config(
 )
 
 # ── Imports ───────────────────────────────────────────────────────────────────
-from components.sidebar import render_sidebar, DARK_LOGO_SVG
+from components.sidebar import render_sidebar, HERO_SVG_LIGHT, HERO_SVG_DARK
 from utils.ui_helpers import get_image_base64, svg_icon
 
 
@@ -278,18 +278,16 @@ def render_home():
     """Home / landing page structured as a guided ML User Journey."""
     is_dark = st.session_state.get("theme") == "Dark"
 
-    # ── Hero Header ──────────────────────────────────────────────────────────
-    if is_dark:
-        hero_logo = DARK_LOGO_SVG.replace('width="136" height="82"', 'width="210" height="126"')
+    # ── Hero Header (crisp vector SVG logo — zero blur, instant load) ────────
+    hero_svg_path = HERO_SVG_DARK if is_dark else HERO_SVG_LIGHT
+    hero_b64 = get_image_base64(hero_svg_path)
+    if hero_b64:
+        hero_logo = (
+            f'<img src="data:image/svg+xml;base64,{hero_b64}" alt="ApexML" '
+            f'style="width: 212px; max-width: 66vw; height: auto; display: block;" />'
+        )
     else:
-        logo_b64 = get_image_base64(_LOGO_PATH)
-        if logo_b64:
-            hero_logo = (
-                f'<img src="data:image/png;base64,{logo_b64}" alt="ApexML" '
-                f'style="width: 204px; max-width: 66vw; height: auto; display: block; mix-blend-mode: multiply;" />'
-            )
-        else:
-            hero_logo = '<h1 style="font-size:2.4rem;font-weight:800;margin:0;">Apex<span style="color:#10B981;">ML</span></h1>'
+        hero_logo = '<h1 style="font-size:2.4rem;font-weight:800;margin:0;">Apex<span style="color:#10B981;">ML</span></h1>'
 
     st.markdown(
         f"""
