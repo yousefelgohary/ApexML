@@ -69,24 +69,35 @@ def _toggle_theme() -> None:
 
 # ─── Unified Stylesheet Builder ───────────────────────────────────────────────
 
+# Cross-version sidebar state selectors:
+# - Streamlit <= 1.68 uses aria-expanded="true" / "false"
+# - Streamlit >= 1.69 uses data-collapsed="false" / "true" (and omits aria-expanded)
+_SB_OPEN = 'section[data-testid="stSidebar"]:not([aria-expanded="false"]):not([data-collapsed="true"])'
+_SB_CLOSED = 'section[data-testid="stSidebar"]:is([aria-expanded="false"], [data-collapsed="true"])'
+
+
 def _build_rail_tooltip_css(is_dark: bool) -> str:
     """
     Generate crisp right-side hover tooltips ONLY when the sidebar is collapsed
-    into the icon rail (aria-expanded='false'). Uses pointer-events:none so tooltips
-    never block clicks, never stick open, and never overlap neighboring icons.
+    into the icon rail (aria-expanded='false' or data-collapsed='true'). Uses
+    pointer-events:none so tooltips never block clicks, never stick open, and
+    never overlap neighboring icons.
     """
     theme_tip = "Switch to Light Mode" if is_dark else "Switch to Dark Mode"
     rules = []
     for slug, _icon, _label, tooltip, _page_key in NAV_ITEMS:
         safe_tip = tooltip.replace('"', '\\"')
         rules.append(
-            f'section[data-testid="stSidebar"][aria-expanded="false"] .st-key-nav_{slug} button::after {{ content: "{safe_tip}"; }}'
+            f'{_SB_CLOSED} .st-key-nav_{slug} button::after {{ content: "{safe_tip}"; }}'
         )
     rules.append(
-        f'section[data-testid="stSidebar"][aria-expanded="false"] .st-key-sb_theme_toggle button::after {{ content: "{theme_tip}"; }}'
+        f'{_SB_CLOSED} .st-key-sb_theme_toggle button::after {{ content: "{theme_tip}"; }}'
     )
     rules.append(
-        'section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarCollapseButton"] button::after { content: "Expand sidebar"; }'
+        f'{_SB_CLOSED} [data-testid="stSidebarCollapseButton"] button::after {{ content: "Expand sidebar"; }}'
+    )
+    rules.append(
+        '.stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"]::after { content: "Expand sidebar"; }'
     )
     return "\n".join(rules)
 
@@ -526,7 +537,55 @@ def _build_styles(is_dark: bool) -> str:
         background: transparent !important;
         height: 0 !important;
         min-height: 0 !important;
+        overflow: visible !important;
         pointer-events: none !important;
+        z-index: 999992 !important;
+    }}
+    header[data-testid="stHeader"] [data-testid="stToolbar"] {{
+        overflow: visible !important;
+        pointer-events: none !important;
+    }}
+
+    /* Streamlit 1.69+: when data-collapsed="true", stSidebarCollapseButton is unmounted,
+       so reveal stExpandSidebarButton and dock it dead-center inside the collapsed rail header */
+    .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"] {{
+        display: inline-flex !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        position: fixed !important;
+        top: 8px !important;
+        left: 20px !important;
+        z-index: 999998 !important;
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
+        min-height: 34px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        border-radius: 9px !important;
+        border: 1px solid var(--apex-accent-border) !important;
+        background: var(--apex-accent-soft) !important;
+        color: var(--apex-accent-strong) !important;
+        align-items: center !important;
+        justify-content: center !important;
+        cursor: pointer !important;
+        transition: all 0.2s ease !important;
+    }}
+    .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"]:hover {{
+        background: var(--apex-accent) !important;
+        border-color: var(--apex-accent) !important;
+        color: #FFFFFF !important;
+        transform: scale(1.04);
+    }}
+    .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"] span,
+    .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"],
+    .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"] svg {{
+        color: inherit !important;
+        fill: currentColor !important;
+        font-size: 20px !important;
+        line-height: 1 !important;
     }}
 
     /* ════ COLLAPSIBLE ICON-RAIL SIDEBAR ════ */
@@ -536,7 +595,9 @@ def _build_styles(is_dark: bool) -> str:
         display: flex !important;
         flex-direction: column !important;
         visibility: visible !important;
+        opacity: 1 !important;
         transform: translateX(0) !important;
+        margin-left: 0 !important;
         flex-shrink: 0 !important;
         z-index: 999990 !important;
         overflow: visible !important;
@@ -544,39 +605,53 @@ def _build_styles(is_dark: bool) -> str:
             width 0.22s cubic-bezier(0.4, 0, 0.2, 1),
             min-width 0.22s cubic-bezier(0.4, 0, 0.2, 1),
             max-width 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+            flex-basis 0.22s cubic-bezier(0.4, 0, 0.2, 1),
             box-shadow 0.22s ease !important;
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="true"] {{
+    {_SB_OPEN} {{
         width: 264px !important;
         min-width: 264px !important;
         max-width: 264px !important;
+        flex-basis: 264px !important;
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="false"] {{
+    {_SB_CLOSED} {{
         width: 74px !important;
         min-width: 74px !important;
         max-width: 74px !important;
+        flex-basis: 74px !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        pointer-events: auto !important;
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarResizeHandle"] {{
+    {_SB_CLOSED} [data-testid="stSidebarResizeHandle"] {{
         display: none !important;
     }}
 
     section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {{
         padding: 0 12px 12px 12px !important;
+        width: 100% !important;
+        min-width: 0 !important;
         overflow-x: hidden !important;
         overflow-y: auto !important;
         scrollbar-width: thin;
         scrollbar-gutter: auto !important;
+        visibility: visible !important;
+        opacity: 1 !important;
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarContent"] {{
+    {_SB_CLOSED} [data-testid="stSidebarContent"] {{
         padding: 0 8px 12px 8px !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        visibility: visible !important;
+        opacity: 1 !important;
     }}
 
     @media (min-height: 640px) and (min-width: 769px) {{
-        section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarContent"] {{
+        {_SB_CLOSED} [data-testid="stSidebarContent"] {{
             overflow: visible !important;
         }}
     }}
@@ -584,6 +659,9 @@ def _build_styles(is_dark: bool) -> str:
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{
         padding-top: 0 !important;
         padding-bottom: 6px !important;
+        width: 100% !important;
+        visibility: visible !important;
+        opacity: 1 !important;
     }}
 
     section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{
@@ -607,7 +685,7 @@ def _build_styles(is_dark: bool) -> str:
         justify-content: flex-end !important;
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarHeader"] {{
+    {_SB_CLOSED} [data-testid="stSidebarHeader"] {{
         justify-content: center !important;
         padding: 8px 0 4px 0 !important;
     }}
@@ -657,14 +735,14 @@ def _build_styles(is_dark: bool) -> str:
         transform: rotate(0deg) !important;
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarCollapseButton"] button {{
+    {_SB_CLOSED} [data-testid="stSidebarCollapseButton"] button {{
         background: var(--apex-accent-soft) !important;
         border-color: var(--apex-accent-border) !important;
         color: var(--apex-accent-strong) !important;
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarCollapseButton"] button [data-testid="stIconMaterial"],
-    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarCollapseButton"] button svg {{
+    {_SB_CLOSED} [data-testid="stSidebarCollapseButton"] button [data-testid="stIconMaterial"],
+    {_SB_CLOSED} [data-testid="stSidebarCollapseButton"] button svg {{
         transform: rotate(180deg) !important;
     }}
 
@@ -722,10 +800,10 @@ def _build_styles(is_dark: bool) -> str:
         fill: var(--apex-peak-color);
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="false"] .sb-brand-full {{
+    {_SB_CLOSED} .sb-brand-full {{
         display: none !important;
     }}
-    section[data-testid="stSidebar"][aria-expanded="false"] .sb-brand-mini {{
+    {_SB_CLOSED} .sb-brand-mini {{
         display: flex !important;
     }}
 
@@ -748,8 +826,8 @@ def _build_styles(is_dark: bool) -> str:
         white-space: nowrap;
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="false"] .sb-section-label,
-    section[data-testid="stSidebar"][aria-expanded="false"] .sb-version {{
+    {_SB_CLOSED} .sb-section-label,
+    {_SB_CLOSED} .sb-version {{
         display: none !important;
     }}
 
@@ -781,8 +859,8 @@ def _build_styles(is_dark: bool) -> str:
             box-shadow 0.16s ease !important;
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="true"] .stButton button > div,
-    section[data-testid="stSidebar"][aria-expanded="true"] .stButton button > div > div {{
+    {_SB_OPEN} .stButton button > div,
+    {_SB_OPEN} .stButton button > div > div {{
         width: 100% !important;
         display: flex !important;
         align-items: center !important;
@@ -865,12 +943,12 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     /* ════ COLLAPSED ICON RAIL — SINGLE DEAD-CENTER ICON PER ITEM ════ */
-    section[data-testid="stSidebar"][aria-expanded="false"] .stButton {{
+    {_SB_CLOSED} .stButton {{
         display: flex !important;
         justify-content: center !important;
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button {{
+    {_SB_CLOSED} .stButton button {{
         width: 46px !important;
         min-width: 46px !important;
         max-width: 46px !important;
@@ -884,12 +962,12 @@ def _build_styles(is_dark: bool) -> str:
         border-radius: 11px !important;
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button [data-testid="stMarkdownContainer"] {{
+    {_SB_CLOSED} .stButton button [data-testid="stMarkdownContainer"] {{
         display: none !important;
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button > div,
-    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button > div > div {{
+    {_SB_CLOSED} .stButton button > div,
+    {_SB_CLOSED} .stButton button > div > div {{
         width: auto !important;
         display: inline-flex !important;
         align-items: center !important;
@@ -899,20 +977,21 @@ def _build_styles(is_dark: bool) -> str:
         padding: 0 !important;
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button [data-testid="stIconMaterial"] {{
+    {_SB_CLOSED} .stButton button [data-testid="stIconMaterial"] {{
         font-size: 20px !important;
         line-height: 1 !important;
         margin: 0 !important;
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button[data-testid="stBaseButton-primary"],
-    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button[kind="primary"] {{
+    {_SB_CLOSED} .stButton button[data-testid="stBaseButton-primary"],
+    {_SB_CLOSED} .stButton button[kind="primary"] {{
         box-shadow: inset 3px 0 0 var(--apex-accent), 0 2px 8px rgba(16, 185, 129, 0.16) !important;
     }}
 
     /* ════ RIGHT-SIDE FLOATING TOOLTIPS (COLLAPSED RAIL ONLY, ZERO OCCLUSION) ════ */
-    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button::after,
-    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarCollapseButton"] button::after {{
+    {_SB_CLOSED} .stButton button::after,
+    {_SB_CLOSED} [data-testid="stSidebarCollapseButton"] button::after,
+    .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"]::after {{
         position: absolute;
         left: calc(100% + 12px);
         top: 50%;
@@ -934,8 +1013,9 @@ def _build_styles(is_dark: bool) -> str:
         transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button:hover::after,
-    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarCollapseButton"] button:hover::after {{
+    {_SB_CLOSED} .stButton button:hover::after,
+    {_SB_CLOSED} [data-testid="stSidebarCollapseButton"] button:hover::after,
+    .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"]:hover::after {{
         opacity: 1;
         visibility: visible;
         transform: translateY(-50%) translateX(0);
@@ -1007,10 +1087,10 @@ def _build_styles(is_dark: bool) -> str:
         color: var(--apex-text-muted);
     }}
 
-    section[data-testid="stSidebar"][aria-expanded="false"] .sb-status-full {{
+    {_SB_CLOSED} .sb-status-full {{
         display: none !important;
     }}
-    section[data-testid="stSidebar"][aria-expanded="false"] .sb-status-mini {{
+    {_SB_CLOSED} .sb-status-mini {{
         display: flex !important;
     }}
 
@@ -1565,15 +1645,20 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     @media (max-width: 1024px) and (min-width: 769px) {{
-        section[data-testid="stSidebar"][aria-expanded="true"] {{
+        {_SB_OPEN} {{
             width: 248px !important;
             min-width: 248px !important;
             max-width: 248px !important;
+            flex-basis: 248px !important;
         }}
-        section[data-testid="stSidebar"][aria-expanded="false"] {{
+        {_SB_CLOSED} {{
             width: 68px !important;
             min-width: 68px !important;
             max-width: 68px !important;
+            flex-basis: 68px !important;
+        }}
+        .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"] {{
+            left: 17px !important;
         }}
     }}
 
@@ -1599,7 +1684,7 @@ def _build_styles(is_dark: bool) -> str:
         }}
 
         /* Collapsed on mobile: compact fixed left icon rail */
-        section[data-testid="stSidebar"][aria-expanded="false"] {{
+        {_SB_CLOSED} {{
             position: fixed !important;
             top: 0 !important;
             left: 0 !important;
@@ -1609,15 +1694,16 @@ def _build_styles(is_dark: bool) -> str:
             width: 58px !important;
             min-width: 58px !important;
             max-width: 58px !important;
+            flex-basis: 58px !important;
             z-index: 999990 !important;
             box-shadow: 2px 0 10px rgba(15, 23, 42, 0.06) !important;
         }}
-        section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarContent"] {{
+        {_SB_CLOSED} [data-testid="stSidebarContent"] {{
             padding: 0 5px 12px 5px !important;
             overflow-x: hidden !important;
             overflow-y: auto !important;
         }}
-        section[data-testid="stSidebar"][aria-expanded="false"] .stButton button {{
+        {_SB_CLOSED} .stButton button {{
             width: 42px !important;
             min-width: 42px !important;
             max-width: 42px !important;
@@ -1625,21 +1711,25 @@ def _build_styles(is_dark: bool) -> str:
             min-height: 41px !important;
             border-radius: 11px !important;
         }}
-        section[data-testid="stSidebar"][aria-expanded="false"] .stButton button [data-testid="stIconMaterial"] {{
+        {_SB_CLOSED} .stButton button [data-testid="stIconMaterial"] {{
             font-size: 20px !important;
         }}
-        section[data-testid="stSidebar"][aria-expanded="false"] .sb-mini-badge {{
+        {_SB_CLOSED} .sb-mini-badge {{
             width: 38px;
             height: 38px;
             border-radius: 10px;
         }}
-        section[data-testid="stSidebar"][aria-expanded="false"] .stButton button::after,
-        section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarCollapseButton"] button::after {{
+        {_SB_CLOSED} .stButton button::after,
+        {_SB_CLOSED} [data-testid="stSidebarCollapseButton"] button::after,
+        .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"]::after {{
             display: none !important;
+        }}
+        .stApp:has(section[data-testid="stSidebar"][data-collapsed="true"]) [data-testid="stExpandSidebarButton"] {{
+            left: 12px !important;
         }}
 
         /* Expanded on mobile: smooth overlay drawer with dimmed backdrop */
-        section[data-testid="stSidebar"][aria-expanded="true"] {{
+        {_SB_OPEN} {{
             position: fixed !important;
             top: 0 !important;
             left: 0 !important;
@@ -1649,6 +1739,7 @@ def _build_styles(is_dark: bool) -> str:
             width: min(272px, 82vw) !important;
             min-width: min(272px, 82vw) !important;
             max-width: min(272px, 82vw) !important;
+            flex-basis: min(272px, 82vw) !important;
             z-index: 999995 !important;
             box-shadow: 0 0 0 100vmax rgba(15, 23, 42, 0.50), 6px 0 28px rgba(0, 0, 0, 0.28) !important;
         }}
