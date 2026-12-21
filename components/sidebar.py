@@ -500,11 +500,8 @@ def _build_styles(is_dark: bool) -> str:
         }
         """
 
-    return f"""
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
-    <style>
+    return f"""<style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&display=swap');
     {theme_vars}
     :root {{
         --apex-brand-font: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -898,16 +895,18 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     /* ════ DIVIDERS & SECTION LABELS ════ */
-    .sb-divider {{
-        border: none;
-        border-top: 1px solid var(--apex-divider);
-        margin: 6px 2px;
+    section[data-testid="stSidebar"] hr.sb-divider {{
+        border: none !important;
+        border-top: 1px solid var(--apex-divider) !important;
+        margin: 6px 2px !important;
+        padding: 0 !important;
+        height: 1px !important;
     }}
-    .sb-divider-top {{
-        margin: 4px 2px 8px 2px;
+    section[data-testid="stSidebar"] hr.sb-divider-top {{
+        margin: 6px 2px 8px 2px !important;
     }}
-    .sb-divider-bottom {{
-        margin: 0 2px 6px 2px;
+    section[data-testid="stSidebar"] hr.sb-divider-bottom {{
+        margin: 0 2px 6px 2px !important;
     }}
     .sb-section-label {{
         display: block;
