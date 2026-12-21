@@ -21,11 +21,12 @@ from ml_models.unsupervised import (
     run_pca, run_tsne, run_apriori,
     plot_elbow, plot_clusters_2d, plot_dendrogram,
 )
+from utils.ui_helpers import apply_chart_theme
 
 
 def _require_df():
     if st.session_state.get("df_original") is None:
-        st.warning("⚠️ Please upload a dataset first on the Dataset Overview page.")
+        st.warning("Please upload a dataset first on the **Dataset Overview** page.", icon=":material/warning:")
         st.stop()
     return st.session_state["df_original"]
 
@@ -90,13 +91,17 @@ def _config(setup, pipe_cfg):
 
 
 def render():
-    st.title("🤖 Machine Learning Studio")
+    st.title(":material/model_training: Machine Learning Studio")
     st.markdown("Configure the problem, control every model if you want, then train a robust final predictor.")
     df = _require_df()
 
+    if st.session_state.get("_train_done_msg"):
+        msg = st.session_state.pop("_train_done_msg")
+        st.success(msg, icon=":material/emoji_events:")
+
     learning_type = st.radio(
         "**Learning Type**",
-        ["🎯 Supervised Learning", "🔍 Unsupervised Learning"],
+        ["Supervised Learning", "Unsupervised Learning"],
         horizontal=True,
         key="learning_type",
     )
@@ -108,16 +113,19 @@ def render():
 
 def _render_supervised(df: pd.DataFrame):
     tab_setup, tab_select, tab_controls, tab_train = st.tabs([
-        "⚙️ Setup", "🎛️ Algorithms", "🧠 Model Controls", "🚀 Train Best Model"
+        ":material/settings: Setup",
+        ":material/tune: Algorithms",
+        ":material/psychology: Model Controls",
+        ":material/rocket_launch: Train Best Model",
     ])
 
     with tab_setup:
-        st.subheader("⚙️ Dataset & Target Setup")
+        st.subheader(":material/settings: Dataset & Target Setup")
         saved = st.session_state.get("dataset_setup") or {}
         cols = df.columns.tolist()
         old_target = saved.get("target")
         idx = cols.index(old_target) if old_target in cols else len(cols) - 1
-        target = st.selectbox("🎯 Select Target Variable", cols, index=max(0, idx), key="target_col_safe")
+        target = st.selectbox("Select Target Variable", cols, index=max(0, idx), key="target_col_safe")
         inferred = infer_task(df[target])
         auto_name = "Classification" if inferred == "classification" else "Regression"
         if st.session_state.get("_last_target_col_safe") != target:
@@ -151,36 +159,54 @@ def _render_supervised(df: pd.DataFrame):
         )
         remaining = [c for c in candidates if c not in excluded]
         default_dates = [c for c in detect_date_candidates(df, target) if c in remaining]
-        date_cols = st.multiselect("Date/Time columns", remaining, default=[c for c in saved.get("date_cols", default_dates) if c in remaining])
+        date_cols = st.multiselect(
+            "Date/Time columns",
+            remaining,
+            default=[c for c in saved.get("date_cols", default_dates) if c in remaining],
+        )
 
-        with st.expander("Advanced column roles", expanded=False):
+        with st.expander("Advanced column roles", expanded=False, icon=":material/tune:"):
             role_cols = [c for c in remaining if c not in date_cols]
             c1, c2 = st.columns(2)
             with c1:
-                force_numeric = st.multiselect("Force numeric", role_cols, default=[c for c in saved.get("force_numeric", []) if c in role_cols])
+                force_numeric = st.multiselect(
+                    "Force numeric",
+                    role_cols,
+                    default=[c for c in saved.get("force_numeric", []) if c in role_cols],
+                )
             with c2:
-                force_cat = st.multiselect("Force categorical", [c for c in role_cols if c not in force_numeric], default=[c for c in saved.get("force_cat", []) if c in role_cols])
+                force_cat = st.multiselect(
+                    "Force categorical",
+                    [c for c in role_cols if c not in force_numeric],
+                    default=[c for c in saved.get("force_cat", []) if c in role_cols],
+                )
 
         if task == "classification":
             st.markdown("**Class Balance**")
             try:
-                st.dataframe(class_balance_report(df[target].dropna()), use_container_width=True, hide_index=True)
+                st.dataframe(class_balance_report(df[target].dropna()), width="stretch", hide_index=True)
             except Exception:
                 pass
 
-        with st.expander("🛡️ Quick Leakage Scan", expanded=True):
+        with st.expander("Quick Leakage Scan", expanded=True, icon=":material/shield:"):
             try:
                 leak = leakage_scan(df, target, task)
                 risky = leak[leak["Risk"].isin(["Critical", "High"])] if not leak.empty else leak
                 if risky is not None and not risky.empty:
-                    st.error("Possible target leakage detected. Review/exclude suspicious columns before final training.")
-                    st.dataframe(risky, use_container_width=True, hide_index=True)
+                    st.error(
+                        "Possible target leakage detected. Review/exclude suspicious columns before final training.",
+                        icon=":material/report:",
+                    )
+                    st.dataframe(risky, width="stretch", hide_index=True)
                 else:
-                    st.success("No obvious Critical/High leakage signal detected by the automatic scanner.")
+                    st.success(
+                        "No obvious Critical/High leakage signal detected by the automatic scanner.",
+                        icon=":material/verified_user:",
+                    )
             except Exception as exc:
                 st.caption(f"Leakage scan unavailable: {exc}")
 
-        if st.button("✅ Save Setup", type="primary", key="save_ml_setup"):
+        if st.button("Save Setup", type="primary", key="save_ml_setup", icon=":material/save:"):
             st.session_state["dataset_setup"] = {
                 "target": target, "task": task, "excluded": excluded,
                 "date_cols": date_cols, "force_numeric": force_numeric, "force_cat": force_cat,
@@ -189,21 +215,24 @@ def _render_supervised(df: pd.DataFrame):
                 st.session_state["pipeline_config"] = _default_pipeline()
             st.session_state["task_type"] = task_name
             st.session_state["target_col"] = target
-            st.success("✅ Setup saved. Go to Algorithms and choose what you want to train.")
+            st.success("Setup saved. Open the Algorithms tab to choose what you want to train.", icon=":material/check_circle:")
 
     setup = st.session_state.get("dataset_setup")
     if not setup:
-        with tab_select: st.info("Save the Setup first.")
-        with tab_controls: st.info("Save the Setup first.")
-        with tab_train: st.info("Save the Setup first.")
+        with tab_select:
+            st.info("Save the Setup first.", icon=":material/info:")
+        with tab_controls:
+            st.info("Save the Setup first.", icon=":material/info:")
+        with tab_train:
+            st.info("Save the Setup first.", icon=":material/info:")
         return
 
     task = setup["task"]
     options = _model_options(task)
 
     with tab_select:
-        st.subheader(f"🎛️ {setup['task'].title()} Algorithm Selection")
-        default_models = recommended_models(task, len(df), max(1, len(df.columns)-1), full=False)
+        st.subheader(f":material/tune: {setup['task'].title()} Algorithm Selection")
+        default_models = recommended_models(task, len(df), max(1, len(df.columns) - 1), full=False)
         default_models = [m for m in default_models if m in options][:6]
         selected = st.multiselect(
             "Select algorithms to train",
@@ -224,10 +253,10 @@ def _render_supervised(df: pd.DataFrame):
     with tab_controls:
         selected = st.session_state.get("selected_models", [])
         if not selected:
-            st.info("Choose algorithms first.")
+            st.info("Choose algorithms first.", icon=":material/info:")
         else:
-            st.subheader("🧠 Full Model Control")
-            st.caption("You can leave defaults for an easy run, or open any model and control its hyperparameters. Neural Network supports Auto or Custom hidden layers.")
+            st.subheader(":material/psychology: Full Model Control")
+            st.caption("Leave defaults for a quick benchmark, or expand any model to tune its hyperparameters. Neural Network supports Auto or Custom hidden layers.")
             params = {}
             for name in selected:
                 params[name] = model_params_ui(name, task, prefix=f"apex_{task}_{name.replace(' ', '_')}")
@@ -236,11 +265,11 @@ def _render_supervised(df: pd.DataFrame):
     with tab_train:
         selected = st.session_state.get("selected_models", [])
         if not selected:
-            st.info("Choose algorithms first.")
+            st.info("Choose algorithms first.", icon=":material/info:")
             return
 
         pipe_cfg = st.session_state.get("pipeline_config") or _default_pipeline()
-        st.subheader("🚀 Train & Select the Final Model")
+        st.subheader(":material/rocket_launch: Train & Select the Final Model")
         method = st.radio(
             "Training strategy",
             ["Standard Benchmark", "Competition Boost"],
@@ -259,14 +288,14 @@ def _render_supervised(df: pd.DataFrame):
             competition_mode = st.selectbox("Competition strength", ["Fast", "Competition", "Maximum"], index=1)
             st.caption("Competition = repeated CV + tuning of top models + voting ensemble + full-data refit. Maximum also tries stacking and a wider search.")
 
-        with st.expander("Current safe pipeline", expanded=False):
+        with st.expander("Current safe pipeline", expanded=False, icon=":material/shield:"):
             st.json(pipe_cfg)
             recipes = st.session_state.get("feature_recipe", [])
             if recipes:
                 st.markdown("**Feature recipe from Feature Engineering page**")
-                st.dataframe(pd.DataFrame(recipes), use_container_width=True, hide_index=True)
+                st.dataframe(pd.DataFrame(recipes), width="stretch", hide_index=True)
 
-        if st.button("🚀 Start Training", type="primary", key="start_safe_training"):
+        if st.button("Start Training", type="primary", key="start_safe_training", icon=":material/play_arrow:"):
             try:
                 X, y, _ = prepare_dataframe(
                     df, setup["target"], setup["excluded"], setup["date_cols"],
@@ -329,28 +358,35 @@ def _render_supervised(df: pd.DataFrame):
                         st.write(f"Competition winner: {run['winner_name']}")
                     st.session_state["eval_results"] = st.session_state["model_results"].to_dict("records")
                     st.session_state["eval_task_type"] = task
-                    status.update(label="✅ Training complete", state="complete")
-                st.success("🏆 Final model is ready. Open Evaluation to inspect it, then Inference for the 10 new cases.")
+                    status.update(label="Training complete", state="complete")
+                st.session_state["_train_done_msg"] = (
+                    f"Final model ready ({st.session_state.get('best_model_name', 'Winner')}). "
+                    "Open Evaluation to inspect it, or Inference for live and 10-case predictions."
+                )
+                st.rerun()
             except Exception as exc:
                 st.exception(exc)
 
         if st.session_state.get("final_bundle") is not None:
             st.markdown("---")
             c1, c2, c3 = st.columns(3)
-            c1.metric("🏆 Final Model", st.session_state.get("best_model_name", "Ready"))
+            c1.metric("Final Model", st.session_state.get("best_model_name", "Ready"))
             c2.metric("Target", setup["target"])
             c3.metric("Task", task.title())
             if st.session_state.get("competition_run") is not None:
                 exp = st.session_state["competition_run"].get("expected_correct_out_of_10")
                 if exp is not None:
-                    st.info(f"Repeated-CV estimate ≈ **{exp:.1f}/10** correct cases if the hidden cases follow the same distribution. This is an estimate, not a guarantee.")
+                    st.info(
+                        f"Repeated-CV estimate ≈ **{exp:.1f}/10** correct cases if the hidden cases follow the same distribution. This is an estimate, not a guarantee.",
+                        icon=":material/analytics:",
+                    )
 
 
 def _render_unsupervised(df: pd.DataFrame):
     num_cols = df.select_dtypes(include="number").columns.tolist()
 
     if not num_cols:
-        st.error("Unsupervised learning requires numerical columns. Please encode categoricals first.")
+        st.error("Unsupervised learning requires numerical columns. Please encode categoricals first.", icon=":material/error:")
         return
 
     mode = st.selectbox(
@@ -359,38 +395,41 @@ def _render_unsupervised(df: pd.DataFrame):
         key="unsup_mode",
     )
 
-    feature_cols = st.multiselect("Select features", num_cols, default=num_cols[:min(5, len(num_cols))],
-                                   key="unsup_feat")
+    feature_cols = st.multiselect(
+        "Select features", num_cols, default=num_cols[:min(5, len(num_cols))],
+        key="unsup_feat",
+    )
     if len(feature_cols) < 2:
-        st.warning("Please select at least 2 numeric features.")
+        st.warning("Please select at least 2 numeric features.", icon=":material/warning:")
         return
 
     from sklearn.preprocessing import StandardScaler
     unsup_frame = df[feature_cols].replace([np.inf, -np.inf], np.nan).dropna().copy()
     if len(unsup_frame) < 3:
-        st.error("At least 3 complete rows are required after removing missing values.")
+        st.error("At least 3 complete rows are required after removing missing values.", icon=":material/error:")
         return
     X_raw = unsup_frame.to_numpy(dtype=float)
     X = StandardScaler().fit_transform(X_raw)
     st.info(
-        f"📐 Working with **{X.shape[0]:,} complete rows × {X.shape[1]} features** "
-        f"(auto-scaled; {len(df) - len(unsup_frame):,} incomplete row(s) excluded for this analysis)"
+        f"Working with **{X.shape[0]:,} complete rows × {X.shape[1]} features** "
+        f"(auto-scaled; {len(df) - len(unsup_frame):,} incomplete row(s) excluded for this analysis)",
+        icon=":material/grid_view:",
     )
 
     # ── K-Means ────────────────────────────────────────────────────────────────
     if mode == "K-Means Clustering":
-        st.subheader("K-Means Clustering")
+        st.subheader(":material/bubble_chart: K-Means Clustering")
         with st.spinner("Running elbow & silhouette analysis..."):
             k_vals, inertias, sil_scores = run_kmeans_elbow(X)
-        st.plotly_chart(plot_elbow(k_vals, inertias, sil_scores), use_container_width=True)
+        st.plotly_chart(apply_chart_theme(plot_elbow(k_vals, inertias, sil_scores)), width="stretch")
 
         valid_sil = np.asarray(sil_scores, dtype=float)
         best_k = k_vals[int(np.nanargmax(valid_sil))] if np.isfinite(valid_sil).any() else k_vals[0]
         max_k = max(2, min(15, len(X) - 1))
         n_clusters = st.slider("Number of clusters (K)", 2, max_k, min(best_k, max_k), key="kmeans_k")
-        st.caption(f"💡 Highest silhouette score at K = **{best_k}**")
+        st.caption(f"Highest silhouette score at K = **{best_k}**")
 
-        if st.button("🚀 Run K-Means", key="btn_kmeans"):
+        if st.button("Run K-Means", key="btn_kmeans", icon=":material/play_arrow:", type="primary"):
             model = fit_kmeans(X, n_clusters)
             labels = model.labels_
             df_vis = unsup_frame.copy()
@@ -400,18 +439,17 @@ def _render_unsupervised(df: pd.DataFrame):
 
             X_pca, _ = run_pca(X, n_components=2)
             st.plotly_chart(
-                plot_clusters_2d(X_pca, labels, f"K-Means Clusters (K={n_clusters})"),
-                use_container_width=True,
+                apply_chart_theme(plot_clusters_2d(X_pca, labels, f"K-Means Clusters (K={n_clusters})")),
+                width="stretch",
             )
             from sklearn.metrics import silhouette_score
             sil = silhouette_score(X, labels)
             st.metric("Silhouette Score", f"{sil:.4f}")
 
-            # --- Save to session state for Evaluation & Inference ---
             from sklearn.pipeline import Pipeline
             scaler = StandardScaler().fit(X_raw)
             pipe = Pipeline([("scaler", scaler), ("model", model)])
-            
+
             final_bundle = {
                 "task": "clustering",
                 "target_name": "Cluster",
@@ -419,68 +457,72 @@ def _render_unsupervised(df: pd.DataFrame):
                 "pipeline": pipe,
                 "final_refit": {"trained_on_all_labeled_rows": True, "rows": len(X_raw)},
             }
-            
+
             res_df = pd.DataFrame([{
-                "Model": "K-Means", 
+                "Model": "K-Means",
                 "Test_Silhouette": sil,
                 "Generalization_Gap": 0.0,
                 "Model_Size_KB": 0.0,
-                "Fit_Seconds": 0.0
+                "Fit_Seconds": 0.0,
             }])
-            
+
             st.session_state["model_results"] = res_df
             st.session_state["model_bundles"] = {"K-Means": final_bundle}
             st.session_state["final_bundle"] = final_bundle
             st.session_state["best_model_name"] = "K-Means"
             st.session_state["eval_task_type"] = "clustering"
             st.session_state["primary_metric"] = "Silhouette"
-            st.success("🏆 K-Means model trained and saved as Final Model! Open Evaluation or Inference to use it.")
+            st.success(
+                "K-Means model trained and saved as Final Model. Open Evaluation or Inference to use it.",
+                icon=":material/emoji_events:",
+            )
 
     # ── Hierarchical ───────────────────────────────────────────────────────────
     elif mode == "Hierarchical Clustering":
-        st.subheader("Hierarchical Clustering")
+        st.subheader(":material/account_tree: Hierarchical Clustering")
         linkage_method = st.selectbox("Linkage method", ["ward", "complete", "average", "single"], key="hier_link")
-        st.plotly_chart(plot_dendrogram(X, method=linkage_method), use_container_width=True)
+        st.plotly_chart(apply_chart_theme(plot_dendrogram(X, method=linkage_method)), width="stretch")
 
         max_hier = max(2, min(15, len(X)))
         n_clusters = st.slider("Number of clusters", 2, max_hier, min(3, max_hier), key="hier_k")
-        if st.button("🚀 Run Hierarchical", key="btn_hier"):
+        if st.button("Run Hierarchical", key="btn_hier", icon=":material/play_arrow:", type="primary"):
             model = fit_hierarchical(X, n_clusters, linkage_method)
             labels = model.labels_
             X_pca, _ = run_pca(X, n_components=2)
             st.plotly_chart(
-                plot_clusters_2d(X_pca, labels, f"Hierarchical Clusters (K={n_clusters})"),
-                use_container_width=True,
+                apply_chart_theme(plot_clusters_2d(X_pca, labels, f"Hierarchical Clusters (K={n_clusters})")),
+                width="stretch",
             )
 
     # ── DBSCAN ─────────────────────────────────────────────────────────────────
     elif mode == "DBSCAN":
-        st.subheader("DBSCAN Clustering")
+        st.subheader(":material/scatter_plot: DBSCAN Clustering")
         col1, col2 = st.columns(2)
         with col1:
             eps = st.slider("eps (neighborhood radius)", 0.1, 5.0, 0.5, 0.1, key="dbscan_eps")
         with col2:
             min_samples = st.slider("min_samples", 2, 20, 5, key="dbscan_ms")
 
-        if st.button("🚀 Run DBSCAN", key="btn_dbscan"):
+        if st.button("Run DBSCAN", key="btn_dbscan", icon=":material/play_arrow:", type="primary"):
             model = fit_dbscan(X, eps, min_samples)
             labels = model.labels_
             n_clusters_found = len(set(labels)) - (1 if -1 in labels else 0)
             n_noise = list(labels).count(-1)
-            st.metric("Clusters Found", n_clusters_found)
-            st.metric("Noise Points", n_noise)
+            m1, m2 = st.columns(2)
+            m1.metric("Clusters Found", n_clusters_found)
+            m2.metric("Noise Points", n_noise)
             X_pca, _ = run_pca(X, n_components=2)
-            st.plotly_chart(plot_clusters_2d(X_pca, labels, "DBSCAN Clusters"), use_container_width=True)
+            st.plotly_chart(apply_chart_theme(plot_clusters_2d(X_pca, labels, "DBSCAN Clusters")), width="stretch")
 
     # ── PCA ────────────────────────────────────────────────────────────────────
     elif mode == "PCA":
-        st.subheader("Principal Component Analysis")
+        st.subheader(":material/grain: Principal Component Analysis")
         max_comp = min(len(feature_cols), len(X), 10)
         if max_comp < 2:
-            st.warning("PCA needs at least two rows and two selected features.")
+            st.warning("PCA needs at least two rows and two selected features.", icon=":material/warning:")
             return
         n_comp = st.slider("Number of components", 2, max_comp, 2, key="pca_comp")
-        if st.button("🚀 Run PCA", key="btn_pca"):
+        if st.button("Run PCA", key="btn_pca", icon=":material/play_arrow:", type="primary"):
             X_pca, pca_model = run_pca(X, n_comp)
             explained = pca_model.explained_variance_ratio_
             import plotly.express as px
@@ -493,21 +535,21 @@ def _render_unsupervised(df: pd.DataFrame):
                 title="PCA Explained Variance",
                 template="plotly_white",
             )
-            st.plotly_chart(fig_var, use_container_width=True)
+            st.plotly_chart(apply_chart_theme(fig_var), width="stretch")
             st.metric("Cumulative Variance (2 PCs)", f"{sum(explained[:2])*100:.1f}%")
             if n_comp == 2:
-                import plotly.express as px
-                fig2 = px.scatter(x=X_pca[:, 0], y=X_pca[:, 1],
-                                   labels={"x": "PC1", "y": "PC2"},
-                                   title="PCA — 2D Projection", template="plotly_white",
-                                   color_discrete_sequence=["#10B981"], opacity=0.7)
-                st.plotly_chart(fig2, use_container_width=True)
+                fig2 = px.scatter(
+                    x=X_pca[:, 0], y=X_pca[:, 1],
+                    labels={"x": "PC1", "y": "PC2"},
+                    title="PCA — 2D Projection", template="plotly_white",
+                    color_discrete_sequence=["#10B981"], opacity=0.7,
+                )
+                st.plotly_chart(apply_chart_theme(fig2), width="stretch")
 
-            # --- Save to session state for Evaluation & Inference ---
             from sklearn.pipeline import Pipeline
             scaler = StandardScaler().fit(X_raw)
             pipe = Pipeline([("scaler", scaler), ("model", pca_model)])
-            
+
             final_bundle = {
                 "task": "dimensionality_reduction",
                 "target_name": "PCA Components",
@@ -515,31 +557,34 @@ def _render_unsupervised(df: pd.DataFrame):
                 "pipeline": pipe,
                 "final_refit": {"trained_on_all_labeled_rows": True, "rows": len(X_raw)},
             }
-            
+
             res_df = pd.DataFrame([{
-                "Model": "PCA", 
+                "Model": "PCA",
                 "Explained_Variance_%": sum(pca_model.explained_variance_ratio_) * 100,
                 "Generalization_Gap": 0.0,
                 "Model_Size_KB": 0.0,
-                "Fit_Seconds": 0.0
+                "Fit_Seconds": 0.0,
             }])
-            
+
             st.session_state["model_results"] = res_df
             st.session_state["model_bundles"] = {"PCA": final_bundle}
             st.session_state["final_bundle"] = final_bundle
             st.session_state["best_model_name"] = "PCA"
             st.session_state["eval_task_type"] = "dimensionality_reduction"
             st.session_state["primary_metric"] = "Explained Variance"
-            st.success("🏆 PCA model trained and saved as Final Model! Open Evaluation or Inference to use it.")
+            st.success(
+                "PCA model trained and saved as Final Model. Open Evaluation or Inference to use it.",
+                icon=":material/emoji_events:",
+            )
 
     # ── t-SNE ─────────────────────────────────────────────────────────────────
     elif mode == "t-SNE":
-        st.subheader("t-SNE Dimensionality Reduction")
+        st.subheader(":material/scatter_plot: t-SNE Dimensionality Reduction")
         max_perplexity = max(2, min(50, len(X) - 1))
         default_perplexity = min(30, max_perplexity)
         perplexity = st.slider("Perplexity", 2, max_perplexity, default_perplexity, key="tsne_perp")
         color_col = st.selectbox("Color by (optional)", ["None"] + df.columns.tolist(), key="tsne_color")
-        if st.button("🚀 Run t-SNE", key="btn_tsne"):
+        if st.button("Run t-SNE", key="btn_tsne", icon=":material/play_arrow:", type="primary"):
             with st.spinner("Running t-SNE (may take a moment)..."):
                 X_tsne = run_tsne(X, n_components=2, perplexity=perplexity)
             import plotly.express as px
@@ -553,22 +598,22 @@ def _render_unsupervised(df: pd.DataFrame):
                 color_discrete_sequence=px.colors.qualitative.Bold,
                 opacity=0.7,
             )
-            st.plotly_chart(fig_tsne, use_container_width=True)
+            st.plotly_chart(apply_chart_theme(fig_tsne), width="stretch")
 
     # ── Apriori ────────────────────────────────────────────────────────────────
     elif mode == "Association Rules (Apriori)":
-        st.subheader("Apriori — Association Rules")
-        st.info("This requires a binary/transactional dataset (columns are items, values are 0/1).")
+        st.subheader(":material/hub: Apriori — Association Rules")
+        st.info("This requires a binary/transactional dataset (columns are items, values are 0/1).", icon=":material/info:")
         col1, col2 = st.columns(2)
         with col1:
             min_support = st.slider("Min Support", 0.01, 0.5, 0.05, 0.01, key="apr_sup")
         with col2:
             min_confidence = st.slider("Min Confidence", 0.1, 1.0, 0.5, 0.05, key="apr_conf")
-        if st.button("🚀 Run Apriori", key="btn_apriori"):
+        if st.button("Run Apriori", key="btn_apriori", icon=":material/play_arrow:", type="primary"):
             binary_df = df[feature_cols].fillna(0).astype(bool)
             rules = run_apriori(binary_df, min_support, min_confidence)
             if rules.empty:
-                st.warning("No association rules found. Try lowering min_support or min_confidence.")
+                st.warning("No association rules found. Try lowering min_support or min_confidence.", icon=":material/warning:")
             else:
-                st.success(f"Found **{len(rules)}** rules!")
-                st.dataframe(rules, use_container_width=True, hide_index=True)
+                st.success(f"Found **{len(rules)}** rules.", icon=":material/check_circle:")
+                st.dataframe(rules, width="stretch", hide_index=True)

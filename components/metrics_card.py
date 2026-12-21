@@ -1,16 +1,17 @@
 """
 components/metrics_card.py
-Reusable styled metric card widgets.
+Reusable styled metric card widgets with theme-aware styling and crisp SVG icons.
 """
 
 import streamlit as st
 import plotly.graph_objects as go
+from utils.ui_helpers import svg_icon
 
 
 def render_metric_row(metrics: dict, best_key: str = None, higher_is_better: bool = True):
     """
     Render a row of metric cards.
-    
+
     Args:
         metrics: {label: value} dict
         best_key: The metric key that determines best (highlighted green).
@@ -29,7 +30,7 @@ def render_metric_row(metrics: dict, best_key: str = None, higher_is_better: boo
 def render_leaderboard(results: list[dict], task_type: str = "classification") -> None:
     """
     Render an interactive leaderboard table with the best model highlighted.
-    
+
     Args:
         results: list of metric dicts (each dict has 'Model' key + metric keys).
         task_type: 'classification' or 'regression'.
@@ -37,7 +38,7 @@ def render_leaderboard(results: list[dict], task_type: str = "classification") -
     import pandas as pd
 
     if not results:
-        st.info("No models trained yet.")
+        st.info("No models trained yet.", icon=":material/info:")
         return
 
     df = pd.DataFrame(results)
@@ -70,21 +71,25 @@ def render_leaderboard(results: list[dict], task_type: str = "classification") -
     for col in float_cols:
         styled = styled.format({col: "{:.4f}"})
 
-    st.dataframe(styled, use_container_width=True, hide_index=True)
+    st.dataframe(styled, width="stretch", hide_index=True)
 
-    # Best model banner
+    # Best model banner (theme-aware Light & Dark, crisp Lucide vector icon)
     best = df.iloc[0]
     st.markdown(
         f"""
-        <div style="background: linear-gradient(135deg, rgba(16,185,129,0.1), rgba(5,150,105,0.05));
-             border: 2px solid #10B981; border-radius: 12px; padding: 16px 20px; margin-top: 12px;">
-            <span style="font-size: 1.3rem;">🏆</span>
-            <strong style="color: #059669; font-size: 1.1rem;"> Best Model: {best['Model']}</strong>
-            <br>
-            <span style="color: #374151; font-size: 0.9rem;">
-                {primary_metric}: <strong>{best.get(sort_col, 'N/A'):.4f}</strong>
-                &nbsp;|&nbsp; Rank #1 out of {len(df)} models
-            </span>
+        <div style="background: linear-gradient(135deg, rgba(16,185,129,0.14), rgba(5,150,105,0.06));
+             border: 1.5px solid #10B981; border-radius: 12px; padding: 16px 20px; margin-top: 12px;
+             display: flex; align-items: center; gap: 14px;">
+            <div class="apex-panel-icon">{svg_icon("award", size=20)}</div>
+            <div>
+                <div style="color: var(--apex-accent-strong); font-size: 1.05rem; font-weight: 700;">
+                    Best Model: {best['Model']}
+                </div>
+                <div style="color: var(--apex-text-muted); font-size: 0.88rem; margin-top: 2px;">
+                    {primary_metric}: <strong style="color: var(--apex-text);">{best.get(sort_col, 'N/A'):.4f}</strong>
+                    &nbsp;·&nbsp; Rank #1 out of {len(df)} models
+                </div>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,

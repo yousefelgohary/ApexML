@@ -1,274 +1,1823 @@
 """
 components/sidebar.py
-Professional static sidebar with custom nav buttons and global CSS.
+Professional, responsive, collapsible icon-rail sidebar with unified Light/Dark theming.
+- Collapsing/expanding is 100% client-side (zero Python rerun, smooth 60fps transition).
+- When collapsed, switches cleanly to a sleek Icon Rail where every page icon stays visible,
+  centered, and clickable, with crisp right-side hover tooltips that never occlude other icons.
+- Fully responsive across Desktop, Tablet, and Mobile (compact 58px left icon rail with safe
+  content offset + slide-over overlay drawer with dimmed backdrop on mobile).
+- Uses on_click callbacks for single-pass navigation (eliminates double st.rerun()).
 """
 
-import streamlit as st
+from html import escape
 from pathlib import Path
+import streamlit as st
+from utils.ui_helpers import get_image_base64
 
 LOGO_PATH = str(Path(__file__).parent.parent / "assets" / "ApexML_Logo.png")
 
-# Navigation: (icon, short label, page key that app.py uses for routing)
+# Navigation: (slug, material_icon, short_label, tooltip, page_key)
 NAV_ITEMS = [
-    ("🏠", "Home",                    "Home"),
-    ("📂", "Dataset Overview",         "Dataset Overview & Validation"),
-    ("🧹", "Smart Preprocessing",      "Smart Preprocessing & Cleaning"),
-    ("🔬", "Feature Engineering & EDA","Feature Engineering & EDA"),
-    ("🤖", "ML Studio",               "Machine Learning Studio"),
-    ("🏆", "Evaluation & Leaderboard", "Model Evaluation & Leaderboard"),
-    ("🔮", "Inference / Prediction",   "Inference / Prediction"),
+    ("home",       ":material/home:",              "Home",                "Home",                          "Home"),
+    ("overview",   ":material/folder_open:",       "Dataset Overview",    "Dataset Overview & Validation", "Dataset Overview & Validation"),
+    ("preprocess", ":material/cleaning_services:", "Smart Preprocessing", "Smart Preprocessing",           "Smart Preprocessing & Cleaning"),
+    ("eda",        ":material/insights:",          "Feature Eng. & EDA",  "Feature Engineering & EDA",     "Feature Engineering & EDA"),
+    ("studio",     ":material/model_training:",    "ML Studio",           "Machine Learning Studio",       "Machine Learning Studio"),
+    ("evaluation", ":material/leaderboard:",       "Evaluation",          "Evaluation & Leaderboard",      "Model Evaluation & Leaderboard"),
+    ("inference",  ":material/bolt:",              "Inference",           "Inference / Prediction",        "Inference / Prediction"),
 ]
 
-# ─── CSS blocks ──────────────────────────────────────────────────────────────
+# Inline SVG mini brand emblem shown when the sidebar is collapsed to the icon rail
+_MINI_LOGO_SVG = """
+<svg viewBox="0 0 40 40" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ApexML">
+  <path d="M20 5L7.5 29.5H13.6L20 16.8L24.2 25.1L28.6 22.1L20 5Z" class="sb-svg-peak"/>
+  <path d="M11 31L18.2 24.4L23.2 27.6L32.8 15.8" stroke="#10B981" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M27.6 15.6L33.5 14.8L32.5 20.6" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="11" cy="31" r="2.7" fill="#10B981"/>
+  <circle cx="18.2" cy="24.4" r="2.4" fill="#10B981"/>
+  <circle cx="23.2" cy="27.6" r="2.4" fill="#10B981"/>
+</svg>
+""".strip()
 
-SIDEBAR_CSS = """
-<style>
-/* ════ SIDEBAR BASE ════ */
+# Native dark-mode full ApexML lockup SVG (zero white box, vibrant emerald accent)
+DARK_LOGO_SVG = """
+<svg viewBox="0 0 220 132" width="136" height="82" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ApexML">
+  <path d="M110 8L56 84H79L110 38L127 64L142 54L110 8Z" fill="#F8FAFC"/>
+  <path d="M84 74L106 53L122 65" stroke="#F8FAFC" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.22"/>
+  <path d="M72 86L102 66L121 78L158 34" stroke="#10B981" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M142 33L162 29L157 49" stroke="#10B981" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="72" cy="86" r="6.8" fill="#10B981"/>
+  <circle cx="102" cy="66" r="6.2" fill="#10B981"/>
+  <circle cx="121" cy="78" r="6.2" fill="#10B981"/>
+  <text x="110" y="122" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="36" font-weight="800" letter-spacing="-1">
+    <tspan fill="#F8FAFC">Apex</tspan><tspan fill="#10B981">ML</tspan>
+  </text>
+</svg>
+""".strip()
 
-/* ════ DIVIDER ════ */
-.sb-divider {
-    border: none;
-    border-top: 1px solid rgba(15,23,42,0.1);
-    margin: 12px 0;
-}
 
-/* ════ SECTION LABEL ════ */
-.sb-section-label {
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: rgba(15,23,42,0.4) !important;
-    margin-bottom: 8px;
-}
+# ─── Callbacks (single-pass state updates — zero extra st.rerun) ──────────────
 
-/* ════ INACTIVE NAV BUTTONS — strict left-aligned ════ */
-section[data-testid="stSidebar"] .stButton > button {
-    background: transparent !important;
-    border: 1px solid rgba(15,23,42,0.05) !important;
-    color: #0F172A !important;
-    padding: 10px 1rem !important;
-    border-radius: 8px !important;
-    font-size: 0.9rem !important;
-    font-weight: 500 !important;
-    width: 100% !important;
-    box-shadow: none !important;
-    transform: none !important;
-    transition: all 0.2s ease !important;
-    margin-bottom: 4px !important;
-    display: flex !important;
-    justify-content: flex-start !important;
-}
-/* Force Streamlit's inner text wrappers to left-align */
-section[data-testid="stSidebar"] .stButton > button div[data-testid="stMarkdownContainer"] {
-    width: 100% !important;
-}
-section[data-testid="stSidebar"] .stButton > button p {
-    text-align: left !important;
-    margin: 0 !important;
-    width: 100% !important;
-}
-section[data-testid="stSidebar"] .stButton > button:hover {
-    background: rgba(15,23,42,0.04) !important;
-    color: #0F172A !important;
-    border-color: rgba(15,23,42,0.15) !important;
-    border-left: 4px solid #10B981 !important;
-}
-section[data-testid="stSidebar"] a[data-testid="stPageLink"] {
-    justify-content: flex-start !important;
-    text-align: left !important;
-    padding-left: 1rem !important;
-}
-</style>
-"""
+def _select_page(page_key: str) -> None:
+    st.session_state["current_page"] = page_key
 
-GLOBAL_CSS = """
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
-html, body, [class*="css"] { font-family: 'Inter', sans-serif !important; }
+def _toggle_theme() -> None:
+    current = st.session_state.get("theme", "Light")
+    st.session_state["theme"] = "Dark" if current == "Light" else "Light"
 
-/* ════ HIDE STREAMLIT CHROME ════ */
-#MainMenu { visibility: hidden; }
-footer    { visibility: hidden; }
-[data-testid="stToolbar"]      { display: none !important; }
-[data-testid="stDecoration"]   { display: none !important; }
-[data-testid="stStatusWidget"] { display: none !important; }
-.stDeployButton                { display: none !important; }
-[data-testid="stSidebarNav"]   { display: none !important; }
-/* Hide native sidebar collapse arrow — makes the sidebar permanently open */
-[data-testid="collapsedControl"] { display: none !important; }
 
-/* ════ FORCE SIDEBAR PERMANENTLY OPEN ════ */
-section[data-testid="stSidebar"] {
-    display: flex !important;
-    visibility: visible !important;
-    transform: translateX(0) !important;
-    min-width: 270px !important;
-    width: 270px !important;
-}
-/* Ensure the main content doesn't overlap the forced sidebar on small screens */
-section.main {
-    margin-left: 270px !important;
-}
+# ─── Unified Stylesheet Builder ───────────────────────────────────────────────
 
-/* ════ PAGE CONTAINER ════ */
-.main .block-container {
-    padding-top: 1.5rem;
-    padding-bottom: 2rem;
-    max-width: 1400px;
-}
+def _build_rail_tooltip_css(is_dark: bool) -> str:
+    """
+    Generate crisp right-side hover tooltips ONLY when the sidebar is collapsed
+    into the icon rail (aria-expanded='false'). Uses pointer-events:none so tooltips
+    never block clicks, never stick open, and never overlap neighboring icons.
+    """
+    theme_tip = "Switch to Light Mode" if is_dark else "Switch to Dark Mode"
+    rules = []
+    for slug, _icon, _label, tooltip, _page_key in NAV_ITEMS:
+        safe_tip = tooltip.replace('"', '\\"')
+        rules.append(
+            f'section[data-testid="stSidebar"][aria-expanded="false"] .st-key-nav_{slug} button::after {{ content: "{safe_tip}"; }}'
+        )
+    rules.append(
+        f'section[data-testid="stSidebar"][aria-expanded="false"] .st-key-sb_theme_toggle button::after {{ content: "{theme_tip}"; }}'
+    )
+    rules.append(
+        'section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarCollapseButton"] button::after { content: "Expand sidebar"; }'
+    )
+    return "\n".join(rules)
 
-/* ════ MAIN CONTENT BUTTONS (not sidebar) ════ */
-.main [data-testid="stColumn"] .stButton > button,
-.main .stButton > button:not([kind]) {
-    background: linear-gradient(135deg, #10B981, #059669) !important;
-    color: white !important;
-    border: none !important;
-    border-radius: 8px !important;
-    font-weight: 600 !important;
-    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
-}
-.main [data-testid="stColumn"] .stButton > button:hover,
-.main .stButton > button:not([kind]):hover {
-    transform: translateY(-1px) !important;
-    box-shadow: 0 4px 15px rgba(16,185,129,0.4) !important;
-}
 
-/* ════ TABS ════ */
-.stTabs [data-baseweb="tab-list"] { gap: 8px; background: transparent; }
-.stTabs [data-baseweb="tab"] {
-    background: rgba(15,23,42,0.06);
-    border-radius: 8px;
-    border: 1px solid rgba(15,23,42,0.1);
-    padding: 8px 18px;
-    font-weight: 500;
-    transition: all 0.2s;
-}
-.stTabs [aria-selected="true"] {
-    background: #10B981 !important;
-    color: white !important;
-    border-color: #10B981 !important;
-}
+def _build_styles(is_dark: bool) -> str:
+    rail_tooltips = _build_rail_tooltip_css(is_dark)
 
-/* ════ METRIC CARDS ════ */
-div[data-testid="metric-container"] {
-    background: white;
-    border: 1px solid rgba(15,23,42,0.08);
-    border-radius: 12px;
-    padding: 16px;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-    transition: box-shadow 0.2s;
-}
-div[data-testid="metric-container"]:hover {
-    box-shadow: 0 4px 16px rgba(16,185,129,0.15);
-}
+    if is_dark:
+        theme_vars = """
+        :root {
+            --apex-bg: #0B1120;
+            --apex-surface: #151F32;
+            --apex-surface-elevated: #1E293B;
+            --apex-sidebar-bg: #0F172A;
+            --apex-sidebar-border: rgba(148, 163, 184, 0.15);
+            --apex-text: #F1F5F9;
+            --apex-text-muted: #94A3B8;
+            --apex-text-subtle: #64748B;
+            --apex-accent: #10B981;
+            --apex-accent-strong: #34D399;
+            --apex-accent-soft: rgba(16, 185, 129, 0.16);
+            --apex-accent-border: rgba(16, 185, 129, 0.36);
+            --apex-hover-bg: rgba(255, 255, 255, 0.065);
+            --apex-card-border: rgba(148, 163, 184, 0.18);
+            --apex-divider: rgba(148, 163, 184, 0.14);
+            --apex-shadow: 0 4px 18px rgba(0, 0, 0, 0.32);
+            --apex-peak-color: #F8FAFC;
+            --apex-tooltip-bg: #1E293B;
+            --apex-tooltip-text: #F8FAFC;
+            --apex-tooltip-border: rgba(148, 163, 184, 0.28);
+            --apex-chip-bg: rgba(148, 163, 184, 0.10);
+            --apex-chip-border: rgba(148, 163, 184, 0.22);
+            --apex-chip-text: #E2E8F0;
+        }
+        """
+        dark_overrides = """
+        /* ════ DARK MODE SURFACES & TYPOGRAPHY ════ */
+        .stApp,
+        [data-testid="stAppViewContainer"],
+        [data-testid="stMain"],
+        section.main,
+        header[data-testid="stHeader"] {
+            background-color: var(--apex-bg) !important;
+            color: var(--apex-text) !important;
+        }
 
-/* ════ DATAFRAME ════ */
-.stDataFrame { border-radius: 10px; overflow: hidden; }
+        [data-testid="stMain"] h1,
+        [data-testid="stMain"] h2,
+        [data-testid="stMain"] h3,
+        [data-testid="stMain"] h4,
+        [data-testid="stMain"] p,
+        [data-testid="stMain"] li,
+        [data-testid="stMain"] label,
+        [data-testid="stMain"] .stMarkdown,
+        [data-testid="stMain"] .stCaption {
+            color: var(--apex-text) !important;
+        }
 
-/* ════ ALERTS ════ */
-.stAlert { border-radius: 10px; }
+        [data-testid="stMain"] .stCaption,
+        [data-testid="stMain"] small {
+            color: var(--apex-text-muted) !important;
+        }
 
-/* ════ HEADINGS ════ */
-h1, h2, h3 { color: #0F172A !important; font-weight: 700 !important; }
+        hr {
+            border-color: var(--apex-divider) !important;
+        }
 
-/* ════ AI SUGGESTION BOX ════ */
-.ai-suggestion-box {
-    background: linear-gradient(135deg, rgba(16,185,129,0.06), rgba(5,150,105,0.03));
-    border-left: 4px solid #10B981;
-    border-radius: 0 10px 10px 0;
-    padding: 16px 20px;
-    margin: 12px 0;
-}
-.ai-suggestion-box .ai-header {
-    font-weight: 700;
-    color: #059669 !important;
-    font-size: 0.9rem;
-    margin-bottom: 6px;
-}
+        div[data-testid="stMetric"],
+        div[data-testid="metric-container"],
+        div[style*="background: white"],
+        .apex-card {
+            background-color: var(--apex-surface) !important;
+            border-color: var(--apex-card-border) !important;
+            color: var(--apex-text) !important;
+        }
 
-/* ════ BADGES ════ */
-.badge-green {
-    background: #10B981; color: white;
-    border-radius: 20px; padding: 2px 10px;
-    font-size: 0.75rem; font-weight: 600;
-}
-</style>
-"""
+        div[data-testid="stMetricValue"],
+        div[data-testid="stMetricLabel"] {
+            color: var(--apex-text) !important;
+        }
+
+        /* Main area secondary, download & segmented control buttons in Dark Mode */
+        [data-testid="stMain"] .stButton > button[data-testid="stBaseButton-secondary"],
+        [data-testid="stMain"] .stButton > button[kind="secondary"],
+        [data-testid="stMain"] .stDownloadButton > button,
+        [data-testid="stButtonGroup"] button {
+            background-color: var(--apex-surface) !important;
+            color: var(--apex-text) !important;
+            border: 1px solid var(--apex-card-border) !important;
+        }
+        [data-testid="stMain"] .stButton > button[data-testid="stBaseButton-secondary"]:hover,
+        [data-testid="stMain"] .stButton > button[kind="secondary"]:hover,
+        [data-testid="stMain"] .stDownloadButton > button:hover,
+        [data-testid="stButtonGroup"] button:hover {
+            background-color: var(--apex-surface-elevated) !important;
+            border-color: var(--apex-accent-border) !important;
+            color: var(--apex-accent-strong) !important;
+        }
+        [data-testid="stButtonGroup"] button[aria-checked="true"],
+        [data-testid="stButtonGroup"] button[data-testid="stBaseButton-segmented_controlActive"] {
+            background-color: var(--apex-accent-soft) !important;
+            border-color: var(--apex-accent-border) !important;
+            color: var(--apex-accent-strong) !important;
+        }
+
+        /* Tabs in Dark Mode */
+        .stTabs [data-baseweb="tab"] {
+            background: rgba(255, 255, 255, 0.04) !important;
+            border-color: var(--apex-card-border) !important;
+            color: var(--apex-text-muted) !important;
+        }
+        .stTabs [data-baseweb="tab"]:hover {
+            background: rgba(255, 255, 255, 0.08) !important;
+            color: var(--apex-text) !important;
+        }
+        .stTabs [aria-selected="true"] {
+            background: rgba(16, 185, 129, 0.20) !important;
+            color: #34D399 !important;
+            border-color: rgba(16, 185, 129, 0.50) !important;
+        }
+        .stTabs [data-baseweb="tab-highlight"] {
+            background-color: #10B981 !important;
+        }
+        .stTabs [data-baseweb="tab-border"] {
+            background-color: var(--apex-divider) !important;
+        }
+
+        /* ════ EXPANDERS IN DARK MODE (fixes white-on-white expanded header!) ════ */
+        [data-testid="stExpander"] {
+            background-color: var(--apex-surface) !important;
+            border: 1px solid var(--apex-card-border) !important;
+            border-radius: 12px !important;
+            overflow: hidden !important;
+        }
+        [data-testid="stExpander"] details,
+        [data-testid="stExpander"] details summary,
+        [data-testid="stExpander"] details[open] summary,
+        [data-testid="stExpander"] summary:hover,
+        [data-testid="stExpander"] summary:focus {
+            background-color: var(--apex-surface-elevated) !important;
+            color: var(--apex-text) !important;
+            border-bottom: 1px solid var(--apex-divider) !important;
+        }
+        [data-testid="stExpander"] summary p,
+        [data-testid="stExpander"] summary span,
+        [data-testid="stExpander"] summary svg {
+            color: var(--apex-text) !important;
+            fill: var(--apex-text) !important;
+        }
+        [data-testid="stExpanderDetails"] {
+            background-color: var(--apex-surface) !important;
+            color: var(--apex-text) !important;
+        }
+
+        /* ════ SELECTBOX, MULTISELECT & DROPDOWN POPOVERS IN DARK MODE (Streamlit 1.65 React Aria + BaseWeb) ════ */
+        [data-baseweb="select"] > div,
+        [data-baseweb="input"] > div,
+        [data-baseweb="base-input"],
+        [data-baseweb="textarea"] > div,
+        .stNumberInput > div > div,
+        .stTextInput > div > div,
+        [data-testid="stSelectbox"] > div:last-of-type > div,
+        [data-testid="stSelectbox"] div:has(> input),
+        [data-testid="stSelectbox"] [role="combobox"],
+        [data-testid="stMultiSelect"] > div:last-of-type > div,
+        [data-testid="stMultiSelect"] div:has(> input),
+        [data-testid="stMultiSelect"] [role="combobox"] {
+            background-color: var(--apex-surface) !important;
+            color: var(--apex-text) !important;
+            border-color: var(--apex-card-border) !important;
+        }
+        [data-baseweb="select"] input,
+        [data-baseweb="select"] span,
+        [data-baseweb="select"] div,
+        [data-testid="stSelectbox"] input,
+        [data-testid="stSelectbox"] span,
+        [data-testid="stMultiSelect"] input,
+        .stNumberInput input,
+        .stTextInput input,
+        textarea {
+            color: var(--apex-text) !important;
+            -webkit-text-fill-color: var(--apex-text) !important;
+        }
+        [data-baseweb="select"] svg,
+        [data-testid="stSelectbox"] svg,
+        [data-testid="stMultiSelect"] svg {
+            fill: var(--apex-text-muted) !important;
+            color: var(--apex-text-muted) !important;
+        }
+        [data-testid="stSelectbox"] button,
+        [data-testid="stMultiSelect"] button {
+            background: transparent !important;
+            color: var(--apex-text-muted) !important;
+        }
+        /* Keep multiselect tags readable emerald pills with crisp text */
+        [data-baseweb="tag"],
+        [data-testid="stMultiSelectTagsContainer"] [role="gridcell"] > div,
+        [data-testid="stMultiSelectTagsContainer"] > div {
+            background-color: rgba(16, 185, 129, 0.22) !important;
+            border: 1px solid rgba(16, 185, 129, 0.45) !important;
+            color: #A7F3D0 !important;
+        }
+        [data-baseweb="tag"] span,
+        [data-baseweb="tag"] svg,
+        [data-testid="stMultiSelectTagsContainer"] span,
+        [data-testid="stMultiSelectTagsContainer"] svg {
+            color: #A7F3D0 !important;
+            fill: #A7F3D0 !important;
+            -webkit-text-fill-color: #A7F3D0 !important;
+        }
+
+        /* Dropdown Popover Menus (portaled to body — React Aria + BaseWeb!) */
+        [data-baseweb="popover"],
+        [data-baseweb="popover"] > div,
+        [data-baseweb="menu"],
+        [data-testid="stSelectboxVirtualDropdown"],
+        [data-testid="stSelectboxVirtualDropdown"] > div,
+        [data-testid="stMultiSelectDropdown"],
+        [data-testid="stMultiSelectDropdown"] > div,
+        [role="listbox"] {
+            background-color: var(--apex-surface-elevated) !important;
+            border-color: var(--apex-card-border) !important;
+            color: var(--apex-text) !important;
+        }
+        [data-testid="stSelectboxVirtualDropdown"],
+        [data-testid="stMultiSelectDropdown"],
+        [data-baseweb="popover"] {
+            border: 1px solid var(--apex-card-border) !important;
+            border-radius: 10px !important;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.50) !important;
+        }
+        [role="listbox"] [role="option"],
+        [data-testid="stSelectboxVirtualDropdown"] [role="option"],
+        [data-testid="stMultiSelectDropdown"] [role="option"],
+        ul[role="listbox"] li,
+        li[role="option"] {
+            background-color: transparent !important;
+            color: var(--apex-text) !important;
+        }
+        [role="listbox"] [role="option"] *,
+        [data-testid="stSelectboxVirtualDropdown"] [role="option"] *,
+        [data-testid="stMultiSelectDropdown"] [role="option"] * {
+            color: var(--apex-text) !important;
+        }
+        [role="listbox"] [role="option"]:hover,
+        [role="listbox"] [role="option"][aria-selected="true"],
+        [role="listbox"] [role="option"][data-focused="true"],
+        [role="listbox"] [role="option"][data-hovered="true"],
+        ul[role="listbox"] li:hover,
+        li[role="option"]:hover,
+        li[role="option"][aria-selected="true"] {
+            background-color: rgba(16, 185, 129, 0.20) !important;
+            color: #FFFFFF !important;
+        }
+
+        /* Number input +/- stepper buttons */
+        [data-testid="stNumberInputStepDown"],
+        [data-testid="stNumberInputStepUp"],
+        .stNumberInput button {
+            background-color: var(--apex-surface-elevated) !important;
+            color: var(--apex-text) !important;
+            border-color: var(--apex-card-border) !important;
+        }
+        [data-testid="stNumberInputStepDown"]:hover,
+        [data-testid="stNumberInputStepUp"]:hover,
+        .stNumberInput button:hover {
+            background-color: rgba(16, 185, 129, 0.22) !important;
+            color: #34D399 !important;
+        }
+        .stNumberInput button svg {
+            fill: var(--apex-text) !important;
+            color: var(--apex-text) !important;
+        }
+
+        /* Unchecked Radio circle & Checkbox box in Dark Mode (no outer text border!) */
+        [data-testid="stRadioOption"] > div > div:first-child {
+            background-color: var(--apex-surface-elevated) !important;
+            border-color: rgba(148, 163, 184, 0.50) !important;
+        }
+        [data-testid="stRadioOption"][data-selected="true"] > div > div:first-child {
+            background-color: #10B981 !important;
+            border-color: #10B981 !important;
+        }
+        [data-testid="stCheckbox"] label > span:first-of-type {
+            background-color: var(--apex-surface-elevated) !important;
+            border: 1.5px solid rgba(148, 163, 184, 0.45) !important;
+        }
+        [data-testid="stCheckbox"] input:checked + span,
+        [data-testid="stCheckbox"] label:has(input:checked) > span:first-of-type {
+            background-color: #10B981 !important;
+            border-color: #10B981 !important;
+        }
+
+        /* ════ FILE UPLOADER & UPLOADED FILE CHIPS IN DARK MODE ════ */
+        [data-testid="stFileUploader"] section,
+        [data-testid="stFileUploaderDropzone"] {
+            background-color: var(--apex-surface) !important;
+            border: 1.5px dashed rgba(148, 163, 184, 0.34) !important;
+            border-radius: 12px !important;
+        }
+        [data-testid="stFileUploader"] section *,
+        [data-testid="stFileUploaderDropzone"] *,
+        [data-testid="stFileUploaderDropzoneInstructions"] span,
+        [data-testid="stFileUploaderDropzoneInstructions"] small {
+            color: #CBD5E1 !important;
+        }
+        [data-testid="stFileUploader"] button:not([data-testid="stFileChipDeleteBtn"]),
+        [data-testid="stFileUploaderDropzone"] button:not([data-testid="stFileChipDeleteBtn"]) {
+            background: linear-gradient(135deg, #10B981, #059669) !important;
+            color: #FFFFFF !important;
+            border: none !important;
+            border-radius: 8px !important;
+            font-weight: 600 !important;
+        }
+        [data-testid="stFileUploader"] button:not([data-testid="stFileChipDeleteBtn"]) *,
+        [data-testid="stFileUploaderDropzone"] button:not([data-testid="stFileChipDeleteBtn"]) * {
+            color: #FFFFFF !important;
+        }
+        /* Uploaded file chips (Streamlit 1.65 stFileChip + legacy stFileUploaderFile) */
+        [data-testid="stFileChip"],
+        [data-testid="stFileUploaderFile"],
+        [data-testid="stFileUploaderFile"] > div {
+            background-color: var(--apex-surface-elevated) !important;
+            border: 1px solid rgba(148, 163, 184, 0.28) !important;
+            border-radius: 10px !important;
+            color: #F8FAFC !important;
+        }
+        [data-testid="stFileChipName"],
+        [data-testid="stFileUploaderFileName"] {
+            color: #F8FAFC !important;
+            font-weight: 600 !important;
+        }
+        [data-testid="stFileChip"] small,
+        [data-testid="stFileUploaderFile"] small {
+            color: #94A3B8 !important;
+        }
+        [data-testid="stFileChipDeleteBtn"],
+        [data-testid="stFileUploaderDeleteBtn"] button {
+            background: transparent !important;
+            color: #94A3B8 !important;
+        }
+        [data-testid="stFileChipDeleteBtn"]:hover,
+        [data-testid="stFileUploaderDeleteBtn"] button:hover {
+            color: #F87171 !important;
+        }
+
+        /* ════ DATAFRAMES & DATA EDITORS IN DARK MODE (Glide canvas grid adaptation) ════ */
+        [data-testid="stDataFrame"],
+        [data-testid="stDataEditor"] {
+            border: 1px solid var(--apex-card-border) !important;
+            border-radius: 10px !important;
+            overflow: hidden !important;
+            background-color: #151F32 !important;
+        }
+        [data-testid="stDataFrame"] .stDataFrameGlideDataEditor,
+        [data-testid="stDataEditor"] .stDataFrameGlideDataEditor {
+            filter: invert(0.915) hue-rotate(180deg) contrast(0.96) !important;
+        }
+
+        /* ════ JSON VIEWER, ALERTS, CODE BLOCKS, TOOLTIP ICONS IN DARK MODE ════ */
+        [data-testid="stJson"] {
+            background-color: var(--apex-surface-elevated) !important;
+            border: 1px solid var(--apex-card-border) !important;
+            border-radius: 10px !important;
+            padding: 10px !important;
+        }
+        [data-testid="stJson"] * {
+            color: #E2E8F0 !important;
+        }
+        [data-testid="stTooltipIcon"] svg {
+            color: #94A3B8 !important;
+            stroke: #94A3B8 !important;
+        }
+        .stCode, pre, code {
+            background-color: var(--apex-surface-elevated) !important;
+            color: #E2E8F0 !important;
+        }
+        .apex-slogan,
+        .sb-slogan {
+            color: var(--apex-accent-strong) !important;
+        }
+        """
+    else:
+        theme_vars = """
+        :root {
+            --apex-bg: #F8FAFC;
+            --apex-surface: #FFFFFF;
+            --apex-surface-elevated: #F1F5F9;
+            --apex-sidebar-bg: #FFFFFF;
+            --apex-sidebar-border: rgba(15, 23, 42, 0.08);
+            --apex-text: #0F172A;
+            --apex-text-muted: #475569;
+            --apex-text-subtle: #94A3B8;
+            --apex-accent: #10B981;
+            --apex-accent-strong: #059669;
+            --apex-accent-soft: rgba(16, 185, 129, 0.11);
+            --apex-accent-border: rgba(16, 185, 129, 0.28);
+            --apex-hover-bg: rgba(15, 23, 42, 0.045);
+            --apex-card-border: rgba(15, 23, 42, 0.08);
+            --apex-divider: rgba(15, 23, 42, 0.08);
+            --apex-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+            --apex-peak-color: #0F172A;
+            --apex-tooltip-bg: #0F172A;
+            --apex-tooltip-text: #F8FAFC;
+            --apex-tooltip-border: rgba(255, 255, 255, 0.12);
+            --apex-chip-bg: #F1F5F9;
+            --apex-chip-border: rgba(15, 23, 42, 0.10);
+            --apex-chip-text: #1E293B;
+        }
+        """
+        dark_overrides = """
+        .sb-brand-logo-img {
+            mix-blend-mode: multiply;
+        }
+        """
+
+    return f"""
+    <style>
+    {theme_vars}
+
+    /* ════ CLEAN STREAMLIT CHROME (preserving sidebar collapse button) ════ */
+    #MainMenu,
+    footer,
+    [data-testid="stDecoration"],
+    [data-testid="stStatusWidget"],
+    [data-testid="stAppDeployButton"],
+    [data-testid="stMainMenu"],
+    [data-testid="stToolbarActions"],
+    .stDeployButton,
+    [data-testid="stSidebarNav"],
+    [data-testid="stExpandSidebarButton"],
+    [data-testid="collapsedControl"] {{
+        display: none !important;
+    }}
+
+    header[data-testid="stHeader"] {{
+        background: transparent !important;
+        height: 0 !important;
+        min-height: 0 !important;
+        pointer-events: none !important;
+    }}
+
+    /* ════ COLLAPSIBLE ICON-RAIL SIDEBAR ════ */
+    section[data-testid="stSidebar"] {{
+        background-color: var(--apex-sidebar-bg) !important;
+        border-right: 1px solid var(--apex-sidebar-border) !important;
+        display: flex !important;
+        flex-direction: column !important;
+        visibility: visible !important;
+        transform: translateX(0) !important;
+        flex-shrink: 0 !important;
+        z-index: 999990 !important;
+        overflow: visible !important;
+        transition:
+            width 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+            min-width 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+            max-width 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+            box-shadow 0.22s ease !important;
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="true"] {{
+        width: 264px !important;
+        min-width: 264px !important;
+        max-width: 264px !important;
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="false"] {{
+        width: 74px !important;
+        min-width: 74px !important;
+        max-width: 74px !important;
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarResizeHandle"] {{
+        display: none !important;
+    }}
+
+    section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {{
+        padding: 0 12px 12px 12px !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        scrollbar-width: thin;
+        scrollbar-gutter: auto !important;
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarContent"] {{
+        padding: 0 8px 12px 8px !important;
+    }}
+
+    @media (min-height: 640px) and (min-width: 769px) {{
+        section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarContent"] {{
+            overflow: visible !important;
+        }}
+    }}
+
+    section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{
+        padding-top: 0 !important;
+        padding-bottom: 6px !important;
+    }}
+
+    section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{
+        gap: 5px !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stElementContainer"] {{
+        margin: 0 !important;
+    }}
+    section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {{
+        margin-bottom: 0 !important;
+    }}
+
+    /* ════ SIDEBAR HEADER & COLLAPSE/EXPAND TOGGLE BUTTON ════ */
+    section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {{
+        height: 44px !important;
+        min-height: 44px !important;
+        margin-bottom: 0 !important;
+        padding: 8px 2px 2px 2px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarHeader"] {{
+        justify-content: center !important;
+        padding: 8px 0 4px 0 !important;
+    }}
+
+    section[data-testid="stSidebar"] [data-testid="stLogoSpacer"] {{
+        display: none !important;
+    }}
+
+    section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] {{
+        visibility: visible !important;
+        opacity: 1 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin: 0 !important;
+    }}
+
+    section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button {{
+        position: relative !important;
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
+        min-height: 34px !important;
+        padding: 0 !important;
+        border-radius: 9px !important;
+        border: 1px solid var(--apex-sidebar-border) !important;
+        background: var(--apex-hover-bg) !important;
+        color: var(--apex-text-muted) !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        cursor: pointer !important;
+        transition: all 0.2s ease !important;
+    }}
+
+    section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button:hover {{
+        background: var(--apex-accent-soft) !important;
+        border-color: var(--apex-accent-border) !important;
+        color: var(--apex-accent-strong) !important;
+        transform: scale(1.04);
+    }}
+
+    section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button [data-testid="stIconMaterial"],
+    section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button svg {{
+        color: inherit !important;
+        transition: transform 0.26s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        transform: rotate(0deg) !important;
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarCollapseButton"] button {{
+        background: var(--apex-accent-soft) !important;
+        border-color: var(--apex-accent-border) !important;
+        color: var(--apex-accent-strong) !important;
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarCollapseButton"] button [data-testid="stIconMaterial"],
+    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarCollapseButton"] button svg {{
+        transform: rotate(180deg) !important;
+    }}
+
+    /* ════ BRAND IDENTITY BLOCK (FULL vs MINI RAIL) ════ */
+    .sb-brand-full {{
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 0 4px 4px 4px;
+        min-width: 210px;
+    }}
+    .sb-brand-logo-wrap {{
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 3px;
+    }}
+    .sb-brand-logo-img {{
+        width: 132px;
+        max-width: 100%;
+        height: auto;
+        display: block;
+    }}
+    .sb-slogan {{
+        color: var(--apex-accent) !important;
+        font-size: 0.69rem;
+        font-weight: 600;
+        font-style: italic;
+        letter-spacing: 0.005em;
+        margin: 0 !important;
+        padding: 0 4px;
+        line-height: 1.3;
+        white-space: normal;
+        word-break: keep-all;
+    }}
+    .sb-brand-mini {{
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 2px 0 4px 0;
+    }}
+    .sb-mini-badge {{
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        background: var(--apex-hover-bg);
+        border: 1px solid var(--apex-sidebar-border);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--apex-peak-color);
+    }}
+    .sb-svg-peak {{
+        fill: var(--apex-peak-color);
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="false"] .sb-brand-full {{
+        display: none !important;
+    }}
+    section[data-testid="stSidebar"][aria-expanded="false"] .sb-brand-mini {{
+        display: flex !important;
+    }}
+
+    /* ════ DIVIDERS & SECTION LABELS ════ */
+    .sb-divider {{
+        border: none;
+        border-top: 1px solid var(--apex-divider);
+        margin: 6px 2px;
+    }}
+    .sb-section-label {{
+        display: block;
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--apex-text-subtle) !important;
+        padding: 2px 10px 4px 10px;
+        margin: 0 0 4px 0 !important;
+        line-height: 1.2;
+        white-space: nowrap;
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="false"] .sb-section-label,
+    section[data-testid="stSidebar"][aria-expanded="false"] .sb-version {{
+        display: none !important;
+    }}
+
+    /* ════ NAVIGATION & FOOTER BUTTONS — EXPANDED STATE ════ */
+    section[data-testid="stSidebar"] .stButton {{
+        width: 100% !important;
+    }}
+
+    section[data-testid="stSidebar"] .stButton button {{
+        position: relative !important;
+        width: 100% !important;
+        min-height: 39px !important;
+        height: 39px !important;
+        padding: 0 12px !important;
+        border-radius: 10px !important;
+        font-size: 0.87rem !important;
+        font-weight: 500 !important;
+        box-shadow: none !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 10px !important;
+        white-space: nowrap !important;
+        overflow: visible !important;
+        transition:
+            background-color 0.16s ease,
+            border-color 0.16s ease,
+            color 0.16s ease,
+            box-shadow 0.16s ease !important;
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="true"] .stButton button > div,
+    section[data-testid="stSidebar"][aria-expanded="true"] .stButton button > div > div {{
+        width: 100% !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 10px !important;
+        overflow: hidden !important;
+    }}
+
+    section[data-testid="stSidebar"] .stButton button [data-testid="stMarkdownContainer"] {{
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        text-align: left !important;
+        flex: 1 1 auto !important;
+    }}
+
+    section[data-testid="stSidebar"] .stButton button [data-testid="stMarkdownContainer"] p {{
+        margin: 0 !important;
+        text-align: left !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        color: inherit !important;
+        font-size: 0.86rem !important;
+        line-height: 1.25 !important;
+    }}
+
+    section[data-testid="stSidebar"] .stButton button [data-testid="stIconMaterial"] {{
+        font-size: 19px !important;
+        flex-shrink: 0 !important;
+        transition: color 0.16s ease !important;
+    }}
+
+    section[data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-secondary"],
+    section[data-testid="stSidebar"] .stButton button[kind="secondary"] {{
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        color: var(--apex-text-muted) !important;
+    }}
+
+    section[data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-secondary"]:hover,
+    section[data-testid="stSidebar"] .stButton button[kind="secondary"]:hover {{
+        background: var(--apex-hover-bg) !important;
+        border-color: var(--apex-sidebar-border) !important;
+        color: var(--apex-text) !important;
+    }}
+
+    section[data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-secondary"]:hover [data-testid="stIconMaterial"],
+    section[data-testid="stSidebar"] .stButton button[kind="secondary"]:hover [data-testid="stIconMaterial"] {{
+        color: var(--apex-accent) !important;
+    }}
+
+    section[data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-primary"],
+    section[data-testid="stSidebar"] .stButton button[kind="primary"] {{
+        background: var(--apex-accent-soft) !important;
+        border: 1px solid var(--apex-accent-border) !important;
+        color: var(--apex-accent-strong) !important;
+        font-weight: 700 !important;
+        box-shadow: inset 3.5px 0 0 var(--apex-accent) !important;
+    }}
+
+    section[data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-primary"] [data-testid="stIconMaterial"],
+    section[data-testid="stSidebar"] .stButton button[kind="primary"] [data-testid="stIconMaterial"] {{
+        color: var(--apex-accent) !important;
+    }}
+
+    section[data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-tertiary"],
+    section[data-testid="stSidebar"] .stButton button[kind="tertiary"] {{
+        background: var(--apex-hover-bg) !important;
+        border: 1px solid var(--apex-sidebar-border) !important;
+        color: var(--apex-text-muted) !important;
+        font-weight: 600 !important;
+    }}
+
+    section[data-testid="stSidebar"] .stButton button[data-testid="stBaseButton-tertiary"]:hover,
+    section[data-testid="stSidebar"] .stButton button[kind="tertiary"]:hover {{
+        background: var(--apex-accent-soft) !important;
+        border-color: var(--apex-accent-border) !important;
+        color: var(--apex-accent-strong) !important;
+    }}
+
+    /* ════ COLLAPSED ICON RAIL — SINGLE DEAD-CENTER ICON PER ITEM ════ */
+    section[data-testid="stSidebar"][aria-expanded="false"] .stButton {{
+        display: flex !important;
+        justify-content: center !important;
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button {{
+        width: 46px !important;
+        min-width: 46px !important;
+        max-width: 46px !important;
+        height: 41px !important;
+        min-height: 41px !important;
+        padding: 0 !important;
+        gap: 0 !important;
+        margin: 0 auto !important;
+        justify-content: center !important;
+        align-items: center !important;
+        border-radius: 11px !important;
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button [data-testid="stMarkdownContainer"] {{
+        display: none !important;
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button > div,
+    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button > div > div {{
+        width: auto !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button [data-testid="stIconMaterial"] {{
+        font-size: 20px !important;
+        line-height: 1 !important;
+        margin: 0 !important;
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button[data-testid="stBaseButton-primary"],
+    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button[kind="primary"] {{
+        box-shadow: inset 3px 0 0 var(--apex-accent), 0 2px 8px rgba(16, 185, 129, 0.16) !important;
+    }}
+
+    /* ════ RIGHT-SIDE FLOATING TOOLTIPS (COLLAPSED RAIL ONLY, ZERO OCCLUSION) ════ */
+    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button::after,
+    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarCollapseButton"] button::after {{
+        position: absolute;
+        left: calc(100% + 12px);
+        top: 50%;
+        transform: translateY(-50%) translateX(-4px);
+        background: var(--apex-tooltip-bg);
+        color: var(--apex-tooltip-text);
+        border: 1px solid var(--apex-tooltip-border);
+        padding: 6px 11px;
+        border-radius: 8px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        z-index: 999999;
+        transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="false"] .stButton button:hover::after,
+    section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarCollapseButton"] button:hover::after {{
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(-50%) translateX(0);
+    }}
+
+    {rail_tooltips}
+
+    /* ════ WORKSPACE STATUS CARD (FULL vs COMPACT DOTS) ════ */
+    .sb-status-full {{
+        background: var(--apex-hover-bg);
+        border: 1px solid var(--apex-sidebar-border);
+        border-radius: 10px;
+        padding: 8px 11px;
+        margin: 2px 0 8px 0;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }}
+    .sb-status-row {{
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.75rem;
+        color: var(--apex-text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }}
+    .sb-dot {{
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }}
+    .sb-dot-ready {{
+        background: #10B981;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }}
+    .sb-dot-idle {{
+        background: #94A3B8;
+        opacity: 0.65;
+    }}
+    .sb-status-val {{
+        font-weight: 600;
+        color: var(--apex-text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }}
+    .sb-status-mini {{
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 0 8px 0;
+        margin-bottom: 4px;
+    }}
+    .sb-mini-pill {{
+        width: 36px;
+        height: 22px;
+        border-radius: 999px;
+        background: var(--apex-hover-bg);
+        border: 1px solid var(--apex-sidebar-border);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        color: var(--apex-text-muted);
+    }}
+
+    section[data-testid="stSidebar"][aria-expanded="false"] .sb-status-full {{
+        display: none !important;
+    }}
+    section[data-testid="stSidebar"][aria-expanded="false"] .sb-status-mini {{
+        display: flex !important;
+    }}
+
+    .sb-version {{
+        text-align: center;
+        font-size: 0.70rem;
+        color: var(--apex-text-subtle) !important;
+        margin: 4px 0 0 0 !important;
+        white-space: nowrap;
+    }}
+
+    /* ════ HOME USER JOURNEY & SHOWCASE COMPONENTS ════ */
+    .apex-journey-wrap {{
+        background: var(--apex-surface);
+        border: 1px solid var(--apex-card-border);
+        border-radius: 16px;
+        padding: 16px 20px;
+        margin: 14px 0 22px 0;
+        box-shadow: var(--apex-shadow);
+    }}
+    .apex-journey-header {{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+    }}
+    .apex-journey-eyebrow {{
+        font-size: 0.70rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--apex-accent-strong);
+    }}
+    .apex-journey-progress-pill {{
+        font-size: 0.74rem;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--apex-accent-soft);
+        border: 1px solid var(--apex-accent-border);
+        color: var(--apex-accent-strong);
+    }}
+    .apex-stepper {{
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 10px;
+    }}
+    .apex-step-item {{
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 11px;
+        background: var(--apex-hover-bg);
+        border: 1px solid var(--apex-card-border);
+        min-width: 0;
+    }}
+    .apex-step-item.is-done {{
+        background: var(--apex-accent-soft);
+        border-color: var(--apex-accent-border);
+    }}
+    .apex-step-item.is-next {{
+        border-color: var(--apex-accent);
+        box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.14);
+    }}
+    .apex-step-num {{
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.72rem;
+        font-weight: 800;
+        flex-shrink: 0;
+        background: var(--apex-chip-bg);
+        color: var(--apex-text-muted);
+        border: 1px solid var(--apex-card-border);
+    }}
+    .apex-step-item.is-done .apex-step-num {{
+        background: #10B981;
+        color: #FFFFFF;
+        border-color: #10B981;
+    }}
+    .apex-step-item.is-next .apex-step-num {{
+        background: var(--apex-accent-soft);
+        color: var(--apex-accent-strong);
+        border-color: #10B981;
+    }}
+    .apex-step-meta {{
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }}
+    .apex-step-name {{
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--apex-text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.2;
+    }}
+    .apex-step-sub {{
+        font-size: 0.68rem;
+        color: var(--apex-text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.25;
+    }}
+
+    /* Module Card Step Pill */
+    .apex-module-card {{
+        background: var(--apex-surface);
+        border: 1px solid var(--apex-card-border);
+        border-top: 3px solid #10B981;
+        border-radius: 14px;
+        padding: 18px 20px;
+        margin-bottom: 8px;
+        box-shadow: var(--apex-shadow);
+        min-height: 186px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }}
+    .apex-module-card:hover {{
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(16, 185, 129, 0.13);
+    }}
+    .apex-module-top {{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }}
+    .apex-module-icon {{
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: var(--apex-accent-soft);
+        border: 1px solid var(--apex-accent-border);
+        color: var(--apex-accent-strong);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }}
+    .apex-module-badge {{
+        font-size: 0.67rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: var(--apex-chip-bg);
+        color: var(--apex-text-muted);
+        border: 1px solid var(--apex-chip-border);
+    }}
+    .apex-module-title {{
+        font-weight: 700;
+        color: var(--apex-text);
+        font-size: 1rem;
+        margin-bottom: 6px;
+        line-height: 1.3;
+    }}
+    .apex-module-desc {{
+        color: var(--apex-text-muted);
+        font-size: 0.85rem;
+        line-height: 1.5;
+    }}
+
+    /* Equal-Height Two-Column Showcase Pair (Getting Started + AI-Powered Features) */
+    .apex-showcase-pair {{
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        align-items: stretch;
+        margin-bottom: 18px;
+    }}
+
+    /* Showcase Bento Panels (Getting Started / AI Features / Supported Algorithms) */
+    .apex-panel {{
+        background: var(--apex-surface);
+        border: 1px solid var(--apex-card-border);
+        border-radius: 16px;
+        padding: 22px 24px;
+        box-shadow: var(--apex-shadow);
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        box-sizing: border-box;
+    }}
+    .apex-panel-header {{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 14px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid var(--apex-divider);
+        flex-shrink: 0;
+    }}
+    .apex-panel-title-wrap {{
+        display: flex;
+        align-items: center;
+        gap: 11px;
+    }}
+    .apex-panel-icon {{
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: var(--apex-accent-soft);
+        border: 1px solid var(--apex-accent-border);
+        color: var(--apex-accent-strong);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }}
+    .apex-panel-title {{
+        font-size: 1.02rem;
+        font-weight: 700;
+        color: var(--apex-text);
+        margin: 0;
+        line-height: 1.2;
+    }}
+    .apex-panel-subtitle {{
+        font-size: 0.77rem;
+        color: var(--apex-text-muted);
+        margin: 3px 0 0 0;
+    }}
+
+    .apex-wf-list {{
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+    }}
+    .apex-wf-row {{
+        flex: 1 1 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 13px;
+        border-radius: 11px;
+        background: var(--apex-hover-bg);
+        border: 1px solid var(--apex-card-border);
+    }}
+    .apex-wf-left {{
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+    }}
+    .apex-wf-idx {{
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        background: var(--apex-accent-soft);
+        border: 1px solid var(--apex-accent-border);
+        color: var(--apex-accent-strong);
+        font-size: 0.72rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }}
+    .apex-wf-text-wrap {{
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }}
+    .apex-wf-text {{
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--apex-text);
+        line-height: 1.25;
+    }}
+    .apex-wf-sub {{
+        font-size: 0.74rem;
+        color: var(--apex-text-muted);
+        line-height: 1.3;
+        margin-top: 2px;
+    }}
+    .apex-wf-tag {{
+        font-size: 0.71rem;
+        font-weight: 600;
+        color: var(--apex-text-muted);
+        background: var(--apex-chip-bg);
+        border: 1px solid var(--apex-chip-border);
+        border-radius: 999px;
+        padding: 3px 10px;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }}
+
+    .apex-ai-list {{
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+    }}
+    .apex-ai-item {{
+        flex: 1 1 0;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 10px 13px;
+        border-radius: 11px;
+        background: var(--apex-hover-bg);
+        border: 1px solid var(--apex-card-border);
+    }}
+    .apex-ai-check {{
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        background: var(--apex-accent-soft);
+        border: 1px solid var(--apex-accent-border);
+        color: var(--apex-accent-strong);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }}
+    .apex-ai-title {{
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--apex-text);
+        line-height: 1.3;
+    }}
+    .apex-ai-desc {{
+        font-size: 0.77rem;
+        color: var(--apex-text-muted);
+        line-height: 1.4;
+        margin-top: 2px;
+    }}
+
+    /* Supported Algorithms Matrix */
+    .apex-algo-grid {{
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+    }}
+    .apex-algo-group {{
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: var(--apex-hover-bg);
+        border: 1px solid var(--apex-card-border);
+    }}
+    .apex-algo-group.span-2 {{
+        grid-column: span 2;
+    }}
+    .apex-algo-group-head {{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }}
+    .apex-algo-cat {{
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--apex-accent-strong);
+    }}
+    .apex-algo-count {{
+        font-size: 0.71rem;
+        font-weight: 600;
+        color: var(--apex-text-muted);
+    }}
+    .apex-chip-wrap {{
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+    }}
+    .apex-chip {{
+        font-size: 0.77rem;
+        font-weight: 600;
+        color: var(--apex-chip-text);
+        background: var(--apex-chip-bg);
+        border: 1px solid var(--apex-chip-border);
+        border-radius: 8px;
+        padding: 4px 10px;
+        line-height: 1.25;
+        white-space: nowrap;
+    }}
+
+    /* Compact 2-col stat grid (for EDA Univariate stats beside chart) */
+    .apex-stat-grid {{
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }}
+    .apex-stat-tile {{
+        background: var(--apex-surface);
+        border: 1px solid var(--apex-card-border);
+        border-radius: 11px;
+        padding: 11px 13px;
+        box-shadow: var(--apex-shadow);
+    }}
+    .apex-stat-label {{
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--apex-text-muted);
+        margin-bottom: 3px;
+    }}
+    .apex-stat-value {{
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--apex-text);
+        font-variant-numeric: tabular-nums;
+    }}
+
+    /* ════ MAIN CONTENT LAYOUT & GLOBAL POLISH ════ */
+    section[data-testid="stMain"],
+    section.main {{
+        margin-left: 0 !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+    }}
+
+    [data-testid="stMainBlockContainer"],
+    .main .block-container {{
+        padding-top: 1.4rem !important;
+        padding-bottom: 2.2rem !important;
+        max-width: 1400px !important;
+    }}
+
+    /* Allow multiselect pills to wrap cleanly inside the box while keeping X / chevron on the right */
+    [data-baseweb="select"] > div > div,
+    [data-testid="stMultiSelectTagsContainer"] {{
+        flex-wrap: wrap !important;
+        gap: 5px !important;
+        overflow: visible !important;
+    }}
+    [data-testid="stMultiSelect"] > div:last-of-type > div {{
+        height: auto !important;
+        min-height: 40px !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        padding-top: 4px !important;
+        padding-bottom: 4px !important;
+    }}
+
+    /* Main Content Primary Action Buttons */
+    [data-testid="stMain"] .stButton > button[data-testid="stBaseButton-primary"],
+    [data-testid="stMain"] .stButton > button[kind="primary"],
+    .main .stButton > button[kind="primary"] {{
+        background: linear-gradient(135deg, #10B981, #059669) !important;
+        color: #FFFFFF !important;
+        border: none !important;
+        border-radius: 9px !important;
+        font-weight: 600 !important;
+        transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+    }}
+    [data-testid="stMain"] .stButton > button[data-testid="stBaseButton-primary"]:hover,
+    [data-testid="stMain"] .stButton > button[kind="primary"]:hover,
+    .main .stButton > button[kind="primary"]:hover {{
+        transform: translateY(-1px) !important;
+        box-shadow: 0 4px 14px rgba(16, 185, 129, 0.36) !important;
+    }}
+
+    /* Tabs */
+    .stTabs [data-baseweb="tab-list"] {{
+        gap: 8px;
+        background: transparent;
+        flex-wrap: wrap;
+        margin-bottom: 4px;
+    }}
+    .stTabs [data-baseweb="tab"] {{
+        background: rgba(15, 23, 42, 0.05);
+        border-radius: 9px;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        padding: 8px 18px !important;
+        font-weight: 600;
+        transition: all 0.18s ease;
+    }}
+    .stTabs [aria-selected="true"] {{
+        background: #10B981 !important;
+        color: #FFFFFF !important;
+        border-color: #10B981 !important;
+    }}
+
+    /* Metric Cards — uniform height & clean value sizing */
+    div[data-testid="stMetric"],
+    div[data-testid="metric-container"] {{
+        background: var(--apex-surface);
+        border: 1px solid var(--apex-card-border);
+        border-radius: 12px;
+        padding: 14px 16px;
+        box-shadow: var(--apex-shadow);
+        min-height: 102px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        transition: box-shadow 0.2s ease;
+    }}
+    div[data-testid="stMetricValue"] {{
+        font-size: 1.55rem !important;
+        line-height: 1.25 !important;
+    }}
+    div[data-testid="stMetric"]:hover,
+    div[data-testid="metric-container"]:hover {{
+        box-shadow: 0 4px 16px rgba(16, 185, 129, 0.14);
+    }}
+
+    /* DataFrames & Alerts */
+    .stDataFrame {{ border-radius: 10px; overflow: hidden; }}
+    .stAlert {{ border-radius: 10px; }}
+
+    /* AI Suggestion Box */
+    .ai-suggestion-box {{
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.09), rgba(5, 150, 105, 0.04));
+        border-left: 4px solid #10B981;
+        border-radius: 0 10px 10px 0;
+        padding: 16px 20px;
+        margin: 12px 0;
+    }}
+    .ai-suggestion-box .ai-header {{
+        font-weight: 700;
+        color: var(--apex-accent-strong) !important;
+        font-size: 0.9rem;
+        margin-bottom: 6px;
+    }}
+
+    /* Badges */
+    .badge-green {{
+        background: #10B981;
+        color: #FFFFFF !important;
+        border-radius: 20px;
+        padding: 4px 12px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        display: inline-block;
+    }}
+
+    /* ════ RESPONSIVE BREAKPOINTS (TABLET & MOBILE) ════ */
+    @media (max-width: 1180px) {{
+        .apex-stepper {{
+            grid-template-columns: repeat(3, 1fr);
+        }}
+    }}
+
+    @media (max-width: 1024px) and (min-width: 769px) {{
+        section[data-testid="stSidebar"][aria-expanded="true"] {{
+            width: 248px !important;
+            min-width: 248px !important;
+            max-width: 248px !important;
+        }}
+        section[data-testid="stSidebar"][aria-expanded="false"] {{
+            width: 68px !important;
+            min-width: 68px !important;
+            max-width: 68px !important;
+        }}
+    }}
+
+    @media (max-width: 900px) {{
+        .apex-showcase-pair {{
+            grid-template-columns: 1fr;
+        }}
+    }}
+
+    @media (max-width: 768px) {{
+        .apex-stepper {{
+            grid-template-columns: repeat(2, 1fr);
+        }}
+        .apex-algo-grid {{
+            grid-template-columns: 1fr;
+        }}
+        .apex-algo-group.span-2 {{
+            grid-column: span 1;
+        }}
+        .apex-wf-row {{
+            flex-direction: column;
+            align-items: flex-start;
+        }}
+
+        /* Collapsed on mobile: compact fixed left icon rail */
+        section[data-testid="stSidebar"][aria-expanded="false"] {{
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            bottom: 0 !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            width: 58px !important;
+            min-width: 58px !important;
+            max-width: 58px !important;
+            z-index: 999990 !important;
+            box-shadow: 2px 0 10px rgba(15, 23, 42, 0.06) !important;
+        }}
+        section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarContent"] {{
+            padding: 0 5px 12px 5px !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+        }}
+        section[data-testid="stSidebar"][aria-expanded="false"] .stButton button {{
+            width: 42px !important;
+            min-width: 42px !important;
+            max-width: 42px !important;
+            height: 41px !important;
+            min-height: 41px !important;
+            border-radius: 11px !important;
+        }}
+        section[data-testid="stSidebar"][aria-expanded="false"] .stButton button [data-testid="stIconMaterial"] {{
+            font-size: 20px !important;
+        }}
+        section[data-testid="stSidebar"][aria-expanded="false"] .sb-mini-badge {{
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+        }}
+        section[data-testid="stSidebar"][aria-expanded="false"] .stButton button::after,
+        section[data-testid="stSidebar"][aria-expanded="false"] [data-testid="stSidebarCollapseButton"] button::after {{
+            display: none !important;
+        }}
+
+        /* Expanded on mobile: smooth overlay drawer with dimmed backdrop */
+        section[data-testid="stSidebar"][aria-expanded="true"] {{
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            bottom: 0 !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            width: min(272px, 82vw) !important;
+            min-width: min(272px, 82vw) !important;
+            max-width: min(272px, 82vw) !important;
+            z-index: 999995 !important;
+            box-shadow: 0 0 0 100vmax rgba(15, 23, 42, 0.50), 6px 0 28px rgba(0, 0, 0, 0.28) !important;
+        }}
+
+        /* Reserve exact 58px left space for the mobile icon rail so main content NEVER clips */
+        section[data-testid="stMain"],
+        section.main {{
+            padding-left: 58px !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+        }}
+
+        [data-testid="stMainBlockContainer"],
+        .main .block-container {{
+            padding-left: 1rem !important;
+            padding-right: 1rem !important;
+            padding-top: 1rem !important;
+            padding-bottom: 1.5rem !important;
+        }}
+    }}
+
+    {dark_overrides}
+    </style>
+    """
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 
-def _logo_centered(path: str) -> None:
-    """Render logo perfectly centered using native columns."""
-    sc1, sc2, sc3 = st.columns([1, 4, 1])
-    with sc2:
-        if Path(path).exists():
-            st.image(path, use_container_width=True)
-        else:
-            st.markdown(
-                '<h1 style="color:#0F172A;font-size:2rem;font-weight:800;'
-                'text-align:center;margin:0;">ApexML</h1>',
-                unsafe_allow_html=True,
+def _render_brand_block(is_dark: bool) -> None:
+    """Render both expanded brand lockup and collapsed mini emblem (CSS swaps them cleanly)."""
+    if is_dark:
+        logo_html = f'<div class="sb-brand-logo-wrap">{DARK_LOGO_SVG}</div>'
+    else:
+        logo_b64 = get_image_base64(LOGO_PATH)
+        if logo_b64:
+            logo_html = (
+                f'<div class="sb-brand-logo-wrap">'
+                f'<img src="data:image/png;base64,{logo_b64}" alt="ApexML" class="sb-brand-logo-img"/>'
+                f'</div>'
             )
+        else:
+            logo_html = '<h2 style="margin:0 0 4px 0;font-weight:800;letter-spacing:-0.02em;">Apex<span style="color:#10B981;">ML</span></h2>'
 
-
-def _active_nav_item(icon: str, label: str) -> None:
-    """Render the currently active nav item — always left-aligned."""
     st.markdown(
-        f'<div style="background:rgba(16,185,129,0.1); '
-        f'border:1px solid rgba(16,185,129,0.2); border-left:4px solid #10B981; '
-        f'border-radius:8px; padding:10px 1rem; margin-bottom:4px; font-size:0.9rem; '
-        f'font-weight:700; color:#10B981 !important; letter-spacing:0.01em; '
-        f'display:flex; align-items:center; justify-content:flex-start; text-align:left;">'
-        f'<span style="margin-right:8px; flex-shrink:0;">{icon}</span>'
-        f'<span style="color:#10B981 !important;">{label}</span></div>',
+        f"""
+        <div class="sb-brand-full">
+            {logo_html}
+            <p class="sb-slogan">Elevating Data. Maximizing Metrics.</p>
+        </div>
+        <div class="sb-brand-mini" title="ApexML — Elevating Data. Maximizing Metrics.">
+            <div class="sb-mini-badge">{_MINI_LOGO_SVG}</div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
 
 
-# ─── Main render ──────────────────────────────────────────────────────────────
+def _render_status_block() -> None:
+    """Render live pipeline status (dataset + trained models) for both expanded and rail modes."""
+    df = st.session_state.get("df")
+    file_name = st.session_state.get("file_name") or "Dataset"
+    bundles = st.session_state.get("model_bundles") or {}
+    trained = st.session_state.get("trained_models") or {}
+    if bundles:
+        n_models = len(bundles)
+    elif trained:
+        n_models = len(trained)
+    elif st.session_state.get("final_bundle") is not None:
+        n_models = 1
+    else:
+        n_models = 0
+
+    if df is not None:
+        rows, cols = df.shape
+        ds_dot = "sb-dot-ready"
+        ds_label = f"{escape(str(file_name))} · {rows:,}×{cols}"
+        ds_tooltip = f"Dataset loaded: {escape(str(file_name))} ({rows:,} rows × {cols} cols)"
+        ds_short = "OK"
+    else:
+        ds_dot = "sb-dot-idle"
+        ds_label = "No dataset loaded"
+        ds_tooltip = "No dataset loaded yet"
+        ds_short = "—"
+
+    if n_models > 0:
+        m_dot = "sb-dot-ready"
+        m_label = f"{n_models} model{'s' if n_models != 1 else ''} trained"
+        m_tooltip = f"{n_models} trained model(s) ready"
+    else:
+        m_dot = "sb-dot-idle"
+        m_label = "No models trained"
+        m_tooltip = "No models trained yet"
+
+    st.markdown(
+        f"""
+        <div class="sb-status-full">
+            <div class="sb-status-row" title="{ds_tooltip}">
+                <span class="sb-dot {ds_dot}"></span>
+                <span class="sb-status-val">{ds_label}</span>
+            </div>
+            <div class="sb-status-row" title="{m_tooltip}">
+                <span class="sb-dot {m_dot}"></span>
+                <span class="sb-status-val">{m_label}</span>
+            </div>
+        </div>
+        <div class="sb-status-mini">
+            <div class="sb-mini-pill" title="{ds_tooltip}">
+                <span class="sb-dot {ds_dot}"></span>
+                <span>{ds_short}</span>
+            </div>
+            <div class="sb-mini-pill" title="{m_tooltip}">
+                <span class="sb-dot {m_dot}"></span>
+                <span>{n_models}</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+# ─── Main Render ──────────────────────────────────────────────────────────────
 
 def render_sidebar() -> str:
     """
-    Render static sidebar.
-    Returns the current page key.
+    Render the responsive collapsible icon-rail sidebar and inject theme styles.
+    Returns the currently active page key.
     """
-    st.markdown(SIDEBAR_CSS, unsafe_allow_html=True)
-    st.markdown(GLOBAL_CSS, unsafe_allow_html=True)
-
-    # ── Session state defaults ────────────────────────────────────────────
     if "current_page" not in st.session_state:
         st.session_state["current_page"] = "Home"
+    if "theme" not in st.session_state:
+        st.session_state["theme"] = "Light"
 
-    # ── Sidebar ───────────────────────────────────────────────────────────
+    is_dark = st.session_state["theme"] == "Dark"
+    st.markdown(_build_styles(is_dark), unsafe_allow_html=True)
+
+    current = st.session_state["current_page"]
+
     with st.sidebar:
-
-        # ── Logo ──────────────────────────────────────────────────────────
-        _logo_centered(LOGO_PATH)
-
-        # ── Slogan: always green ──────────────────────────────────────────
-        st.sidebar.markdown(
-            f"<p class='sb-slogan' style='text-align: center; color: #10B981; font-weight: bold; "
-            f"font-style: italic; font-size: 13px; margin-top: -10px;'>"
-            f"Elevating Data. Maximizing Metrics.</p>",
-            unsafe_allow_html=True,
-        )
+        _render_brand_block(is_dark)
 
         st.markdown('<hr class="sb-divider">', unsafe_allow_html=True)
+        st.markdown('<div class="sb-section-label">Workspace</div>', unsafe_allow_html=True)
 
-        # ── Navigation ────────────────────────────────────────────────────
-        st.markdown('<p class="sb-section-label">Navigation</p>', unsafe_allow_html=True)
+        for slug, icon, label, _tooltip, page_key in NAV_ITEMS:
+            is_active = page_key == current
+            st.button(
+                label,
+                key=f"nav_{slug}",
+                icon=icon,
+                type="primary" if is_active else "secondary",
+                width="stretch",
+                on_click=_select_page,
+                args=(page_key,),
+            )
 
-        current = st.session_state["current_page"]
-        for icon, label, page_key in NAV_ITEMS:
-            if page_key == current:
-                _active_nav_item(icon, label)
-            else:
-                if st.button(f"{icon}  {label}", key=f"nav_{page_key}",
-                             use_container_width=True):
-                    st.session_state["current_page"] = page_key
-                    st.rerun()
+        st.markdown('<hr class="sb-divider">', unsafe_allow_html=True)
+        _render_status_block()
+
+        theme_icon = ":material/light_mode:" if is_dark else ":material/dark_mode:"
+        theme_label = "Light Mode" if is_dark else "Dark Mode"
+        st.button(
+            theme_label,
+            key="sb_theme_toggle",
+            icon=theme_icon,
+            type="tertiary",
+            width="stretch",
+            on_click=_toggle_theme,
+        )
+
+        st.markdown('<p class="sb-version">ApexML v1.0 · Enterprise ML</p>', unsafe_allow_html=True)
 
     return st.session_state["current_page"]

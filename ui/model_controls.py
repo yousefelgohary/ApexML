@@ -4,7 +4,7 @@ import streamlit as st
 def model_params_ui(name, task, prefix):
     """Full manual hyperparameter controls, hidden behind one Advanced expander."""
     p = {}
-    with st.expander(f"⚙️ {name}", expanded=name == "Neural Network"):
+    with st.expander(name, expanded=name == "Neural Network", icon=":material/tune:"):
         if name == "Logistic Regression":
             p["C"] = st.number_input("C", .001, 100., 1., key=f"{prefix}_C")
             p["max_iter"] = st.number_input("Max iterations", 100, 10000, 2000, 100, key=f"{prefix}_mi")

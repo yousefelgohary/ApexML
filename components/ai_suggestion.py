@@ -1,54 +1,60 @@
 """
 components/ai_suggestion.py
-Reusable AI Suggestion panel that calls Gemini and renders a styled suggestion box.
+Reusable AI Suggestion panel that calls Gemini and renders a styled suggestion box
+with crisp vector icons.
 """
 
 import hashlib
 import streamlit as st
 from utils.llm_utils import get_ai_suggestion
+from utils.ui_helpers import svg_icon
 
 
-def render_ai_suggestion(context: str, title: str = "🤖 AI Smart Suggestion",
-                          expanded: bool = True, key: str = None):
+def render_ai_suggestion(context: str, title: str = "AI Smart Suggestion",
+                          expanded: bool = True, key: str = None,
+                          auto_load: bool = False):
     """
     Render a styled AI suggestion block.
-    
-    Args:
-        context: The full user-context string to send to Gemini.
-        title: The expander/header title.
-        expanded: Whether to expand by default.
-        key: Unique key for the Streamlit button.
     """
     ctx_hash = hashlib.md5(context.encode("utf-8")).hexdigest()[:12]
-    with st.expander(title, expanded=expanded):
-        col1, col2 = st.columns([5, 1])
-        with col2:
-            btn_key = key or f"ai_btn_{ctx_hash}"
-            refresh = st.button("🔄 Refresh", key=btn_key, help="Regenerate AI suggestion")
+    cache_key = f"ai_cache_{ctx_hash}"
+    btn_base = key or f"ai_btn_{ctx_hash}"
 
-        # Cache key in session to avoid re-calling on every render
-        cache_key = f"ai_cache_{ctx_hash}"
-        if cache_key not in st.session_state or refresh:
-            with st.spinner("🧠 Generating AI suggestion..."):
-                suggestion = get_ai_suggestion(context)
-            st.session_state[cache_key] = suggestion
+    clean_title = title.replace("🤖 ", "").replace("🤖", "").strip()
+
+    with st.expander(clean_title, expanded=expanded, icon=":material/auto_awesome:"):
+        has_cached = cache_key in st.session_state
+
+        if not has_cached and not auto_load:
+            st.caption("Generate tailored AI recommendations grounded in current column and dataset statistics.")
+            if st.button("Generate AI Recommendation", key=f"gen_{btn_base}", icon=":material/auto_awesome:"):
+                with st.spinner("Generating AI suggestion..."):
+                    st.session_state[cache_key] = get_ai_suggestion(context)
+                has_cached = True
         else:
-            suggestion = st.session_state[cache_key]
+            col1, col2 = st.columns([4, 2])
+            with col2:
+                refresh = st.button("Refresh", key=f"ref_{btn_base}", icon=":material/refresh:", help="Regenerate AI suggestion")
+            if not has_cached or refresh:
+                with st.spinner("Generating AI suggestion..."):
+                    st.session_state[cache_key] = get_ai_suggestion(context)
+                has_cached = True
 
-        # Render header HTML
-        st.markdown(
-            """
-            <div class="ai-suggestion-box">
-                <div class="ai-header">🤖 Gemini AI Recommendation</div>
-            """,
-            unsafe_allow_html=True,
-        )
-        
-        # Render the suggestion text via native markdown so formatting (bold, lists) works
-        st.markdown(f"<div style='font-size: 0.9rem; line-height: 1.6;'>\n\n{suggestion}\n\n</div>", unsafe_allow_html=True)
-        
-        # Close the suggestion box div
-        st.markdown("</div>", unsafe_allow_html=True)
+        if has_cached:
+            suggestion = st.session_state[cache_key]
+            st.markdown(
+                f"""
+                <div class="ai-suggestion-box">
+                    <div class="ai-header" style="display:flex;align-items:center;gap:7px;">
+                        {svg_icon("sparkles", size=16)}
+                        <span>Gemini AI Recommendation</span>
+                    </div>
+                    <div class="ai-body" style="font-size: 0.9rem; line-height: 1.6;">
+                """,
+                unsafe_allow_html=True,
+            )
+            st.markdown(suggestion)
+            st.markdown("</div></div>", unsafe_allow_html=True)
 
 
 def render_inline_suggestion(text: str):
@@ -56,7 +62,10 @@ def render_inline_suggestion(text: str):
     st.markdown(
         f"""
         <div class="ai-suggestion-box">
-            <div class="ai-header">🤖 AI Suggestion</div>
+            <div class="ai-header" style="display:flex;align-items:center;gap:7px;">
+                {svg_icon("sparkles", size=16)}
+                <span>AI Suggestion</span>
+            </div>
             <div style="font-size: 0.88rem; line-height: 1.55;">{text}</div>
         </div>
         """,
