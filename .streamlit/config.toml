@@ -11,6 +11,7 @@ borderColor = "#E2E8F0"
 baseRadius = "8px"
 showSidebarBorder = true
 font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+headingFont = "'Plus Jakarta Sans':https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
 
 [theme.sidebar]
 backgroundColor = "#FFFFFF"

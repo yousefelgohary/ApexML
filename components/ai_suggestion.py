@@ -5,9 +5,12 @@ with crisp vector icons.
 """
 
 import hashlib
+import inspect
 import streamlit as st
 from utils.llm_utils import get_ai_suggestion
 from utils.ui_helpers import svg_icon
+
+_CONTAINER_SUPPORTS_KEY = "key" in inspect.signature(st.container).parameters
 
 
 def render_ai_suggestion(context: str, title: str = "AI Smart Suggestion",
@@ -42,24 +45,23 @@ def render_ai_suggestion(context: str, title: str = "AI Smart Suggestion",
 
         if has_cached:
             suggestion = st.session_state[cache_key]
-            st.markdown(
-                f"""
-                <div class="ai-suggestion-box">
+            container_kwargs = {"key": f"ai_box_{btn_base}"} if _CONTAINER_SUPPORTS_KEY else {"border": True}
+            with st.container(**container_kwargs):
+                st.markdown(
+                    f"""
                     <div class="ai-header" style="display:flex;align-items:center;gap:7px;">
                         {svg_icon("sparkles", size=16)}
                         <span>Gemini AI Recommendation</span>
                     </div>
-                    <div class="ai-body" style="font-size: 0.9rem; line-height: 1.6;">
-                """,
-                unsafe_allow_html=True,
-            )
-            st.markdown(suggestion)
-            st.markdown("</div></div>", unsafe_allow_html=True)
+                    """,
+                    unsafe_allow_html=True,
+                )
+                st.markdown(suggestion)
 
 
 def render_inline_suggestion(text: str):
     """Render a compact inline AI suggestion (no expander)."""
-    st.markdown(
+    st.html(
         f"""
         <div class="ai-suggestion-box">
             <div class="ai-header" style="display:flex;align-items:center;gap:7px;">
@@ -68,6 +70,5 @@ def render_inline_suggestion(text: str):
             </div>
             <div style="font-size: 0.88rem; line-height: 1.55;">{text}</div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )

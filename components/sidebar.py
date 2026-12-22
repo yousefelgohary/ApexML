@@ -12,7 +12,7 @@ Professional, responsive, collapsible icon-rail sidebar with unified Light/Dark 
 from html import escape
 from pathlib import Path
 import streamlit as st
-from utils.ui_helpers import get_image_base64
+from utils.ui_helpers import get_image_base64, get_svg_icon_css
 
 ASSETS_DIR = Path(__file__).parent.parent / "assets"
 LOGO_PATH = str(ASSETS_DIR / "ApexML_Logo.png")
@@ -86,9 +86,14 @@ def _build_rail_tooltip_css(is_dark: bool) -> str:
 
 
 def _build_styles(is_dark: bool) -> str:
-    rail_tooltips = _build_rail_tooltip_css(is_dark)
     mark_path = MARK_SVG_DARK if is_dark else MARK_SVG_LIGHT
     mark_b64 = get_image_base64(mark_path)
+    return _build_styles_cached(is_dark, mark_b64, get_svg_icon_css())
+
+
+@st.cache_data(show_spinner=False)
+def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
+    rail_tooltips = _build_rail_tooltip_css(is_dark)
     mark_data_uri = f"data:image/svg+xml;base64,{mark_b64}" if mark_b64 else ""
 
     if is_dark:
@@ -138,6 +143,7 @@ def _build_styles(is_dark: bool) -> str:
         [data-testid="stMain"] li,
         [data-testid="stMain"] label,
         [data-testid="stMain"] .stMarkdown,
+        [data-testid="stMain"] .stHtml,
         [data-testid="stMain"] .stCaption {
             color: var(--apex-text) !important;
         }
@@ -501,8 +507,8 @@ def _build_styles(is_dark: bool) -> str:
         """
 
     return f"""<style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&display=swap');
     {theme_vars}
+    {icon_css}
     :root {{
         --apex-brand-font: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     }}
@@ -672,7 +678,8 @@ def _build_styles(is_dark: bool) -> str:
     section[data-testid="stSidebar"] [data-testid="stElementContainer"] {{
         margin: 0 !important;
     }}
-    section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {{
+    section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+    section[data-testid="stSidebar"] [data-testid="stHtml"] {{
         margin-bottom: 0 !important;
     }}
     section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.sb-divider) {{
@@ -1304,9 +1311,15 @@ def _build_styles(is_dark: bool) -> str:
         line-height: 1.25;
     }}
 
+    /* Home Primary CTA spacing */
+    .st-key-home_primary_cta {{
+        margin-bottom: 14px !important;
+    }}
+
     /* Equal-Height Module Cards per Row (every card box AND Open Module button aligns at 0px delta) */
     [data-testid="stHorizontalBlock"]:has(.apex-module-card) {{
         align-items: stretch !important;
+        margin-bottom: 10px !important;
     }}
     [data-testid="stHorizontalBlock"]:has(.apex-module-card) > [data-testid="stColumn"] {{
         display: flex !important;
@@ -1402,6 +1415,7 @@ def _build_styles(is_dark: bool) -> str:
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 16px;
         align-items: stretch;
+        margin-top: 8px;
         margin-bottom: 16px;
     }}
 
@@ -2174,7 +2188,7 @@ def _render_status_block() -> None:
         m_label = "No models trained"
         m_tooltip = "No models trained yet"
 
-    st.markdown(
+    st.html(
         f"""
         <div class="sb-status-full">
             <div class="sb-status-row" title="{ds_tooltip}">
@@ -2196,8 +2210,7 @@ def _render_status_block() -> None:
                 <span>{n_models}</span>
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
@@ -2214,15 +2227,15 @@ def render_sidebar() -> str:
         st.session_state["theme"] = "Light"
 
     is_dark = st.session_state["theme"] == "Dark"
-    st.markdown(_build_styles(is_dark), unsafe_allow_html=True)
+    st.html(_build_styles(is_dark))
 
     current = st.session_state["current_page"]
 
     with st.sidebar:
         _render_brand_block(is_dark)
 
-        st.markdown('<hr class="sb-divider sb-divider-top">', unsafe_allow_html=True)
-        st.markdown('<div class="sb-section-label">Workspace</div>', unsafe_allow_html=True)
+        st.html('<hr class="sb-divider sb-divider-top">')
+        st.html('<div class="sb-section-label">Workspace</div>')
 
         for slug, icon, label, _tooltip, page_key in NAV_ITEMS:
             is_active = page_key == current
@@ -2236,7 +2249,7 @@ def render_sidebar() -> str:
                 args=(page_key,),
             )
 
-        st.markdown('<hr class="sb-divider sb-divider-bottom">', unsafe_allow_html=True)
+        st.html('<hr class="sb-divider sb-divider-bottom">')
         _render_status_block()
 
         theme_icon = ":material/light_mode:" if is_dark else ":material/dark_mode:"

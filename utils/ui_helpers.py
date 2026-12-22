@@ -74,14 +74,55 @@ _SVG_ICONS = {
 }
 
 
+_SVG_ICON_STROKE_WIDTHS = {
+    "check": 2.5,
+}
+
+
+@st.cache_data(show_spinner=False)
+def get_svg_icon_css() -> str:
+    """
+    Build CSS mask-image rules for all Lucide icons so icons render via pure HTML
+    <span> elements (100% compatible with st.html / DOMPurify) while inheriting
+    currentColor cleanly across Light and Dark themes.
+    """
+    rules = [
+        ".apex-ico {"
+        " display: inline-block;"
+        " flex-shrink: 0;"
+        " background-color: currentColor;"
+        " -webkit-mask-repeat: no-repeat;"
+        " mask-repeat: no-repeat;"
+        " -webkit-mask-position: center;"
+        " mask-position: center;"
+        " -webkit-mask-size: contain;"
+        " mask-size: contain;"
+        "}"
+    ]
+    for icon_name, body in _SVG_ICONS.items():
+        sw = _SVG_ICON_STROKE_WIDTHS.get(icon_name, 1.95)
+        svg_doc = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '
+            f'fill="none" stroke="#000" stroke-width="{sw}" '
+            f'stroke-linecap="round" stroke-linejoin="round">{body}</svg>'
+        )
+        b64 = base64.b64encode(svg_doc.encode("utf-8")).decode("ascii")
+        uri = f'url("data:image/svg+xml;base64,{b64}")'
+        rules.append(
+            f".apex-ico-{icon_name} {{"
+            f" -webkit-mask-image: {uri};"
+            f" mask-image: {uri};"
+            f"}}"
+        )
+    return "\n".join(rules)
+
+
 def svg_icon(name: str, size: int = 18, stroke_width: float = 1.9) -> str:
-    """Return a clean inline Lucide-style SVG icon string."""
-    body = _SVG_ICONS.get(name, _SVG_ICONS["sparkles"])
+    """Return a crisp, DOMPurify-safe Lucide-style icon span inheriting currentColor."""
+    safe_name = name if name in _SVG_ICONS else "sparkles"
     return (
-        f'<svg viewBox="0 0 24 24" width="{size}" height="{size}" fill="none" '
-        f'stroke="currentColor" stroke-width="{stroke_width}" stroke-linecap="round" '
-        f'stroke-linejoin="round" aria-hidden="true" style="display:block;flex-shrink:0;">'
-        f'{body}</svg>'
+        f'<span class="apex-ico apex-ico-{safe_name}" '
+        f'style="width:{size}px;height:{size}px;" aria-hidden="true"></span>'
     )
 
 
@@ -122,7 +163,8 @@ def get_image_base64(path_str: str) -> str:
 def apply_chart_theme(fig):
     """
     Apply unified Light/Dark Plotly styling to any go.Figure so charts blend
-    natively into the active ApexML theme without harsh white boxes in Dark Mode.
+    natively into the active ApexML theme without harsh white boxes, invisible
+    annotations, or light hover tooltips in Dark Mode.
     """
     if fig is None:
         return fig
@@ -135,8 +177,25 @@ def apply_chart_theme(fig):
             plot_bgcolor="#151F32",
             font=dict(color="#E2E8F0", family="Inter, -apple-system, sans-serif"),
             title=dict(font=dict(color="#F8FAFC")),
-            legend=dict(font=dict(color="#CBD5E1"), bgcolor="rgba(0,0,0,0)"),
-            coloraxis_colorbar=dict(tickfont=dict(color="#CBD5E1"), title_font=dict(color="#E2E8F0")),
+            legend=dict(
+                font=dict(color="#CBD5E1"),
+                title=dict(font=dict(color="#E2E8F0")),
+                bgcolor="rgba(0,0,0,0)",
+            ),
+            hoverlabel=dict(
+                bgcolor="#1E293B",
+                bordercolor="rgba(148,163,184,0.35)",
+                font=dict(color="#F8FAFC", family="Inter, -apple-system, sans-serif"),
+            ),
+            modebar=dict(
+                bgcolor="rgba(15,23,42,0.72)",
+                color="#94A3B8",
+                activecolor="#34D399",
+            ),
+            coloraxis_colorbar=dict(
+                tickfont=dict(color="#CBD5E1"),
+                title_font=dict(color="#E2E8F0"),
+            ),
         )
         fig.update_xaxes(
             gridcolor="rgba(148,163,184,0.14)",
@@ -150,6 +209,9 @@ def apply_chart_theme(fig):
             tickfont=dict(color="#CBD5E1"),
             title_font=dict(color="#E2E8F0"),
         )
+        if fig.layout.annotations:
+            for ann in fig.layout.annotations:
+                ann.font = dict(color="#E2E8F0", size=getattr(ann.font, "size", None) or 13)
         for trace in fig.data:
             t_type = getattr(trace, "type", "")
             if t_type == "indicator":
@@ -158,18 +220,26 @@ def apply_chart_theme(fig):
                 if getattr(trace, "title", None) is not None:
                     trace.title.font = dict(size=13, color="#CBD5E1")
                 if getattr(trace, "gauge", None) is not None:
+                    trace.gauge.bgcolor = "#1E293B"
+                    trace.gauge.bordercolor = "rgba(148,163,184,0.22)"
                     if trace.gauge.threshold and trace.gauge.threshold.line:
                         trace.gauge.threshold.line.color = "#F8FAFC"
                     if trace.gauge.axis:
                         trace.gauge.axis.tickfont = dict(color="#94A3B8")
             elif t_type == "scatter":
                 if getattr(trace, "line", None) is not None and trace.line.color in ("#0F172A", "black"):
-                    trace.line.color = "#E2E8F0"
+                    trace.line.color = "#38BDF8"
                 if getattr(trace, "marker", None) is not None and trace.marker.color in ("#0F172A", "black"):
                     trace.marker.color = "#38BDF8"
+            elif t_type == "bar":
+                if getattr(trace, "text", None) is not None:
+                    trace.textfont = dict(color="#E2E8F0")
+            elif t_type == "pie":
+                trace.textfont = dict(color="#F8FAFC")
             elif t_type == "heatmap":
                 if getattr(trace, "colorbar", None) is not None:
                     trace.colorbar.tickfont = dict(color="#CBD5E1")
+                    trace.colorbar.title = dict(font=dict(color="#E2E8F0"))
     else:
         fig.update_layout(
             template="plotly_white",
@@ -177,8 +247,31 @@ def apply_chart_theme(fig):
             plot_bgcolor="#FFFFFF",
             font=dict(color="#0F172A", family="Inter, -apple-system, sans-serif"),
             title=dict(font=dict(color="#0F172A")),
+            hoverlabel=dict(
+                bgcolor="#FFFFFF",
+                bordercolor="#CBD5E1",
+                font=dict(color="#0F172A", family="Inter, -apple-system, sans-serif"),
+            ),
+            modebar=dict(
+                bgcolor="rgba(255,255,255,0.85)",
+                color="#64748B",
+                activecolor="#10B981",
+            ),
         )
-        fig.update_xaxes(gridcolor="rgba(15,23,42,0.08)", zerolinecolor="rgba(15,23,42,0.14)")
-        fig.update_yaxes(gridcolor="rgba(15,23,42,0.08)", zerolinecolor="rgba(15,23,42,0.14)")
+        fig.update_xaxes(
+            gridcolor="rgba(15,23,42,0.08)",
+            zerolinecolor="rgba(15,23,42,0.14)",
+            tickfont=dict(color="#334155"),
+            title_font=dict(color="#0F172A"),
+        )
+        fig.update_yaxes(
+            gridcolor="rgba(15,23,42,0.08)",
+            zerolinecolor="rgba(15,23,42,0.14)",
+            tickfont=dict(color="#334155"),
+            title_font=dict(color="#0F172A"),
+        )
+        if fig.layout.annotations:
+            for ann in fig.layout.annotations:
+                ann.font = dict(color="#0F172A", size=getattr(ann.font, "size", None) or 13)
 
     return fig

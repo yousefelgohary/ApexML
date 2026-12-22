@@ -128,7 +128,7 @@ def _render_live_journey_bar() -> tuple[str, str]:
         )
 
     progress_text = f"{completed_count}/6 stages completed" if completed_count > 0 else "Ready to start · Step 01"
-    st.markdown(
+    st.html(
         f"""
         <div class="apex-journey-wrap">
             <div class="apex-journey-header">
@@ -139,8 +139,7 @@ def _render_live_journey_bar() -> tuple[str, str]:
                 {''.join(step_cards_html)}
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     next_label_map = {
@@ -203,7 +202,7 @@ def _render_showcase_sections() -> None:
     )
 
     # Single CSS Grid container guarantees mathematically identical height for both panels
-    st.markdown(
+    st.html(
         f"""
         <div class="apex-showcase-pair">
             <div class="apex-panel">
@@ -231,8 +230,7 @@ def _render_showcase_sections() -> None:
                 <div class="apex-ai-list">{ai_rows}</div>
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     # Full-width categorized Supported Algorithms Matrix
@@ -255,7 +253,7 @@ def _render_showcase_sections() -> None:
             f'</div>'
         )
 
-    st.markdown(
+    st.html(
         f"""
         <div class="apex-panel">
             <div class="apex-panel-header">
@@ -269,8 +267,7 @@ def _render_showcase_sections() -> None:
             </div>
             <div class="apex-algo-grid">{''.join(groups_html)}</div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
@@ -288,7 +285,7 @@ def render_home():
         else ""
     )
 
-    st.markdown(
+    st.html(
         f"""
         <div style="display:flex; flex-direction:column; align-items:center; text-align:center; margin-bottom: 4px;">
             <div style="display:inline-flex; flex-direction:column; align-items:center; justify-content:center;">
@@ -299,12 +296,11 @@ def render_home():
                font-weight:700; font-size:0.96rem; margin:4px 0 4px 0;">
                 Elevating Data. Maximizing Metrics.
             </p>
-            <p style="color: var(--apex-text-muted); font-size: 0.90rem; max-width: 660px; margin: 0;">
+            <p class="apex-hero-subtitle" style="color: var(--apex-text-muted); font-size: 0.90rem; max-width: 660px; margin: 0;">
                 Interactive end-to-end machine learning workspace — upload, clean, explore, train leakage-safe pipelines, evaluate, and predict in one unified workflow.
             </p>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     # ── Live 6-Step User Journey Stepper + Primary Next-Step CTA ────────────
@@ -322,8 +318,6 @@ def render_home():
             args=(cta_page,),
         )
 
-    st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
-
     # ── 6 Pipeline Modules Bento Grid (crisp Lucide SVG icons) ──────────────
     features = [
         ("STEP 01", "database", "Dataset Overview",       "Upload any CSV/Excel for instant metadata, quality reports, and column statistics.",                "Dataset Overview & Validation"),
@@ -340,7 +334,7 @@ def render_home():
             i = row_start + offset
             step_tag, icon_name, title, desc, target_page = features[i]
             with cols[offset]:
-                st.markdown(
+                st.html(
                     f"""
                     <div class="apex-module-card">
                         <div class="apex-module-top">
@@ -350,8 +344,7 @@ def render_home():
                         <div class="apex-module-title">{title}</div>
                         <div class="apex-module-desc">{desc}</div>
                     </div>
-                    """,
-                    unsafe_allow_html=True,
+                    """
                 )
                 st.button(
                     "Open Module",
@@ -361,21 +354,15 @@ def render_home():
                     on_click=_go_to,
                     args=(target_page,),
                 )
-        if row_start == 0:
-            st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
-
-    st.markdown("<div style='height: 18px;'></div>", unsafe_allow_html=True)
 
     # ── Structured Showcase (Getting Started · AI Features · Supported Algos) ─
     _render_showcase_sections()
 
-    st.markdown("<div style='height: 18px;'></div>", unsafe_allow_html=True)
-    st.markdown(
+    st.html(
         "<div style='text-align:center; color: var(--apex-text-subtle); opacity: 0.72; font-size: 0.72rem; "
-        "padding-top: 12px; border-top: 1px solid var(--apex-divider);'>"
+        "margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--apex-divider);'>"
         "ApexML · v1.0"
-        "</div>",
-        unsafe_allow_html=True,
+        "</div>"
     )
 
 

@@ -75,7 +75,7 @@ def render_leaderboard(results: list[dict], task_type: str = "classification") -
 
     # Best model banner (theme-aware Light & Dark, crisp Lucide vector icon)
     best = df.iloc[0]
-    st.markdown(
+    st.html(
         f"""
         <div style="background: linear-gradient(135deg, rgba(16,185,129,0.14), rgba(5,150,105,0.06));
              border: 1.5px solid #10B981; border-radius: 12px; padding: 16px 20px; margin-top: 12px;
@@ -91,8 +91,7 @@ def render_leaderboard(results: list[dict], task_type: str = "classification") -
                 </div>
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
