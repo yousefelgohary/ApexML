@@ -209,7 +209,7 @@ def _render_showcase_sections() -> None:
             <div class="apex-panel">
                 <div class="apex-panel-header">
                     <div class="apex-panel-title-wrap">
-                        <div class="apex-panel-icon">{svg_icon("compass", size=19)}</div>
+                        <div class="apex-panel-icon">{svg_icon("compass", size=17)}</div>
                         <div>
                             <div class="apex-panel-title">Getting Started</div>
                             <div class="apex-panel-subtitle">Follow the 6-stage pipeline from raw data to predictions</div>
@@ -221,7 +221,7 @@ def _render_showcase_sections() -> None:
             <div class="apex-panel">
                 <div class="apex-panel-header">
                     <div class="apex-panel-title-wrap">
-                        <div class="apex-panel-icon">{svg_icon("sparkles", size=19)}</div>
+                        <div class="apex-panel-icon">{svg_icon("sparkles", size=17)}</div>
                         <div>
                             <div class="apex-panel-title">AI-Powered Features</div>
                             <div class="apex-panel-subtitle">Context-aware Gemini AI guidance embedded at every stage</div>
@@ -260,7 +260,7 @@ def _render_showcase_sections() -> None:
         <div class="apex-panel">
             <div class="apex-panel-header">
                 <div class="apex-panel-title-wrap">
-                    <div class="apex-panel-icon">{svg_icon("layers", size=19)}</div>
+                    <div class="apex-panel-icon">{svg_icon("layers", size=17)}</div>
                     <div>
                         <div class="apex-panel-title">Supported Algorithms</div>
                         <div class="apex-panel-subtitle">Leakage-safe supervised pipelines, Competition Boost ensembles, clustering &amp; dimensionality reduction</div>
