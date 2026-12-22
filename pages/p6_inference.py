@@ -174,7 +174,7 @@ def render():
                                 range_x=[0, 1], color="Probability", color_continuous_scale="Teal",
                                 template="plotly_white",
                             )
-                            st.plotly_chart(apply_chart_theme(fig_p), width="stretch")
+                            st.plotly_chart(apply_chart_theme(fig_p), width="stretch", theme=None)
                     elif bundle["task"] == "clustering":
                         st.markdown(
                             f'''<div style="background:linear-gradient(135deg,rgba(16,185,129,.14),rgba(5,150,105,.05));border:2px solid #10B981;border-radius:16px;padding:24px;text-align:center;">

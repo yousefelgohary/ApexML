@@ -183,7 +183,7 @@ def render():
                 col1, col2 = st.columns([2, 1])
                 with col1:
                     fig_box = plot_box(df, selected_out_col)
-                    st.plotly_chart(apply_chart_theme(fig_box), width="stretch")
+                    st.plotly_chart(apply_chart_theme(fig_box), width="stretch", theme=None)
                 with col2:
                     out_method = st.radio(
                         "Treatment method",

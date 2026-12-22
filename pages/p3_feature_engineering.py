@@ -84,15 +84,15 @@ def render():
                     if is_num:
                         plot_type = st.radio("Plot type", ["Histogram", "Box Plot"], horizontal=True, key="uni_pt")
                         if plot_type == "Histogram":
-                            st.plotly_chart(apply_chart_theme(plot_histogram(df, selected)), width="stretch", key="hist_uni")
+                            st.plotly_chart(apply_chart_theme(plot_histogram(df, selected)), width="stretch", theme=None, key="hist_uni")
                         else:
-                            st.plotly_chart(apply_chart_theme(plot_box(df, selected)), width="stretch", key="box_uni")
+                            st.plotly_chart(apply_chart_theme(plot_box(df, selected)), width="stretch", theme=None, key="box_uni")
                     else:
                         plot_type = st.radio("Plot type", ["Bar Chart", "Pie Chart"], horizontal=True, key="uni_pt_cat")
                         if plot_type == "Bar Chart":
-                            st.plotly_chart(apply_chart_theme(plot_bar_counts(df, selected)), width="stretch", key="bar_uni")
+                            st.plotly_chart(apply_chart_theme(plot_bar_counts(df, selected)), width="stretch", theme=None, key="bar_uni")
                         else:
-                            st.plotly_chart(apply_chart_theme(plot_pie(df, selected)), width="stretch", key="pie_uni")
+                            st.plotly_chart(apply_chart_theme(plot_pie(df, selected)), width="stretch", theme=None, key="pie_uni")
 
                 with col2:
                     st.markdown("**:material/analytics: Statistics**")
@@ -141,7 +141,7 @@ def render():
                 if is_a_num and is_b_num:
                     color_col = st.selectbox("Color by (optional)", ["None"] + cat_cols, key="bi_color")
                     color = None if color_col == "None" else color_col
-                    st.plotly_chart(apply_chart_theme(plot_scatter(df, col_a, col_b, color)), width="stretch", key="scatter_biv")
+                    st.plotly_chart(apply_chart_theme(plot_scatter(df, col_a, col_b, color)), width="stretch", theme=None, key="scatter_biv")
 
                     corr_val = df[[col_a, col_b]].corr().iloc[0, 1]
                     strength = "strong" if abs(corr_val) > 0.7 else "moderate" if abs(corr_val) > 0.4 else "weak"
@@ -154,16 +154,16 @@ def render():
                 elif not is_a_num and is_b_num:
                     plot_choice = st.radio("Plot type", ["Box Plot", "Violin Plot"], horizontal=True, key="bi_type")
                     if plot_choice == "Box Plot":
-                        st.plotly_chart(apply_chart_theme(plot_box_grouped(df, col_a, col_b)), width="stretch")
+                        st.plotly_chart(apply_chart_theme(plot_box_grouped(df, col_a, col_b)), width="stretch", theme=None)
                     else:
-                        st.plotly_chart(apply_chart_theme(plot_violin(df, col_a, col_b)), width="stretch")
+                        st.plotly_chart(apply_chart_theme(plot_violin(df, col_a, col_b)), width="stretch", theme=None)
 
                 elif is_a_num and not is_b_num:
                     plot_choice = st.radio("Plot type", ["Box Plot", "Violin Plot"], horizontal=True, key="bi_type2")
                     if plot_choice == "Box Plot":
-                        st.plotly_chart(apply_chart_theme(plot_box_grouped(df, col_b, col_a)), width="stretch")
+                        st.plotly_chart(apply_chart_theme(plot_box_grouped(df, col_b, col_a)), width="stretch", theme=None)
                     else:
-                        st.plotly_chart(apply_chart_theme(plot_violin(df, col_b, col_a)), width="stretch")
+                        st.plotly_chart(apply_chart_theme(plot_violin(df, col_b, col_a)), width="stretch", theme=None)
 
                 else:
                     import plotly.express as px
@@ -173,7 +173,7 @@ def render():
                         title=f"Cross-tabulation: {col_a} × {col_b}",
                         template="plotly_white",
                     )
-                    st.plotly_chart(apply_chart_theme(fig), width="stretch")
+                    st.plotly_chart(apply_chart_theme(fig), width="stretch", theme=None)
 
     # ── Multivariate ───────────────────────────────────────────────────────────
     with tab_multi:
@@ -198,7 +198,7 @@ def render():
                     if len(num_cols) < 2:
                         st.info("Need at least 2 numerical columns.", icon=":material/info:")
                     else:
-                        st.plotly_chart(apply_chart_theme(plot_correlation_heatmap(df)), width="stretch")
+                        st.plotly_chart(apply_chart_theme(plot_correlation_heatmap(df)), width="stretch", theme=None)
 
             with mv_tab2:
                 if mv2_open:
@@ -214,7 +214,7 @@ def render():
                         color_pair = st.selectbox("Color by (optional)", ["None"] + cat_cols, key="pair_color")
                         color_p = None if color_pair == "None" else color_pair
                         if max_cols and len(max_cols) >= 2:
-                            st.plotly_chart(apply_chart_theme(plot_pairplot(df, max_cols, color_p)), width="stretch")
+                            st.plotly_chart(apply_chart_theme(plot_pairplot(df, max_cols, color_p)), width="stretch", theme=None)
 
             with mv_tab3:
                 if mv3_open:
@@ -235,7 +235,7 @@ def render():
                                     title=f"Feature Correlations with '{target_col}'",
                                     template="plotly_white",
                                 )
-                                st.plotly_chart(apply_chart_theme(fig_corr), width="stretch")
+                                st.plotly_chart(apply_chart_theme(fig_corr), width="stretch", theme=None)
                             else:
                                 st.info("Target column must be numerical.", icon=":material/info:")
 
@@ -244,7 +244,7 @@ def render():
                 st.subheader(":material/grain: PCA Explained Variance")
                 try:
                     fig_pca = plot_pca_variance(df, num_cols)
-                    st.plotly_chart(apply_chart_theme(fig_pca), width="stretch")
+                    st.plotly_chart(apply_chart_theme(fig_pca), width="stretch", theme=None)
                 except Exception as exc:
                     st.info(f"PCA preview is unavailable for the current numeric data: {exc}", icon=":material/info:")
 
@@ -294,7 +294,7 @@ def render():
                             prev_col = st.selectbox("Column to preview", scale_cols, key="prev_col")
                             st.plotly_chart(
                                 apply_chart_theme(plot_histogram(df, prev_col)),
-                                width="stretch",
+                                width="stretch", theme=None,
                                 key="hist_scaler_prev",
                             )
 

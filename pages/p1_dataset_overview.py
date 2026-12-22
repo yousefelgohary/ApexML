@@ -168,7 +168,7 @@ def render():
                         template="plotly_white",
                         title=f"Distribution of {selected_num}",
                     )
-                    st.plotly_chart(apply_chart_theme(fig), width="stretch")
+                    st.plotly_chart(apply_chart_theme(fig), width="stretch", theme=None)
 
     # ── Column Statistics ──────────────────────────────────────────────────────
     with tab_stats:
@@ -270,13 +270,13 @@ def render():
                     )
                     fig_miss.add_hline(y=40, line_dash="dash", line_color="red",
                                        annotation_text="40% threshold")
-                    st.plotly_chart(apply_chart_theme(fig_miss), width="stretch")
+                    st.plotly_chart(apply_chart_theme(fig_miss), width="stretch", theme=None)
                     st.dataframe(missing_df, width="stretch", hide_index=True)
 
                 st.markdown("---")
                 st.subheader(":material/grid_on: Missing Value Map")
                 if df.isnull().any().any():
                     fig_map = plot_missing_heatmap(df)
-                    st.plotly_chart(apply_chart_theme(fig_map), width="stretch")
+                    st.plotly_chart(apply_chart_theme(fig_map), width="stretch", theme=None)
                 else:
                     st.success("Dataset is complete — no missing values to map.", icon=":material/check_circle:")

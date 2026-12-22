@@ -421,7 +421,7 @@ def _render_unsupervised(df: pd.DataFrame):
         st.subheader(":material/bubble_chart: K-Means Clustering")
         with st.spinner("Running elbow & silhouette analysis..."):
             k_vals, inertias, sil_scores = run_kmeans_elbow(X)
-        st.plotly_chart(apply_chart_theme(plot_elbow(k_vals, inertias, sil_scores)), width="stretch")
+        st.plotly_chart(apply_chart_theme(plot_elbow(k_vals, inertias, sil_scores)), width="stretch", theme=None)
 
         valid_sil = np.asarray(sil_scores, dtype=float)
         best_k = k_vals[int(np.nanargmax(valid_sil))] if np.isfinite(valid_sil).any() else k_vals[0]
@@ -440,7 +440,7 @@ def _render_unsupervised(df: pd.DataFrame):
             X_pca, _ = run_pca(X, n_components=2)
             st.plotly_chart(
                 apply_chart_theme(plot_clusters_2d(X_pca, labels, f"K-Means Clusters (K={n_clusters})")),
-                width="stretch",
+                width="stretch", theme=None,
             )
             from sklearn.metrics import silhouette_score
             sil = silhouette_score(X, labels)
@@ -481,7 +481,7 @@ def _render_unsupervised(df: pd.DataFrame):
     elif mode == "Hierarchical Clustering":
         st.subheader(":material/account_tree: Hierarchical Clustering")
         linkage_method = st.selectbox("Linkage method", ["ward", "complete", "average", "single"], key="hier_link")
-        st.plotly_chart(apply_chart_theme(plot_dendrogram(X, method=linkage_method)), width="stretch")
+        st.plotly_chart(apply_chart_theme(plot_dendrogram(X, method=linkage_method)), width="stretch", theme=None)
 
         max_hier = max(2, min(15, len(X)))
         n_clusters = st.slider("Number of clusters", 2, max_hier, min(3, max_hier), key="hier_k")
@@ -491,7 +491,7 @@ def _render_unsupervised(df: pd.DataFrame):
             X_pca, _ = run_pca(X, n_components=2)
             st.plotly_chart(
                 apply_chart_theme(plot_clusters_2d(X_pca, labels, f"Hierarchical Clusters (K={n_clusters})")),
-                width="stretch",
+                width="stretch", theme=None,
             )
 
     # ── DBSCAN ─────────────────────────────────────────────────────────────────
@@ -512,7 +512,7 @@ def _render_unsupervised(df: pd.DataFrame):
             m1.metric("Clusters Found", n_clusters_found)
             m2.metric("Noise Points", n_noise)
             X_pca, _ = run_pca(X, n_components=2)
-            st.plotly_chart(apply_chart_theme(plot_clusters_2d(X_pca, labels, "DBSCAN Clusters")), width="stretch")
+            st.plotly_chart(apply_chart_theme(plot_clusters_2d(X_pca, labels, "DBSCAN Clusters")), width="stretch", theme=None)
 
     # ── PCA ────────────────────────────────────────────────────────────────────
     elif mode == "PCA":
@@ -535,7 +535,7 @@ def _render_unsupervised(df: pd.DataFrame):
                 title="PCA Explained Variance",
                 template="plotly_white",
             )
-            st.plotly_chart(apply_chart_theme(fig_var), width="stretch")
+            st.plotly_chart(apply_chart_theme(fig_var), width="stretch", theme=None)
             st.metric("Cumulative Variance (2 PCs)", f"{sum(explained[:2])*100:.1f}%")
             if n_comp == 2:
                 fig2 = px.scatter(
@@ -544,7 +544,7 @@ def _render_unsupervised(df: pd.DataFrame):
                     title="PCA — 2D Projection", template="plotly_white",
                     color_discrete_sequence=["#10B981"], opacity=0.7,
                 )
-                st.plotly_chart(apply_chart_theme(fig2), width="stretch")
+                st.plotly_chart(apply_chart_theme(fig2), width="stretch", theme=None)
 
             from sklearn.pipeline import Pipeline
             scaler = StandardScaler().fit(X_raw)
@@ -598,7 +598,7 @@ def _render_unsupervised(df: pd.DataFrame):
                 color_discrete_sequence=px.colors.qualitative.Bold,
                 opacity=0.7,
             )
-            st.plotly_chart(apply_chart_theme(fig_tsne), width="stretch")
+            st.plotly_chart(apply_chart_theme(fig_tsne), width="stretch", theme=None)
 
     # ── Apriori ────────────────────────────────────────────────────────────────
     elif mode == "Association Rules (Apriori)":

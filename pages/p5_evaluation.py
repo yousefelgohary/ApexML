@@ -104,7 +104,7 @@ def render():
                     color="Source" if "Source" in lb else None,
                     title=f"Repeated CV — {competition['metric_label']}", template="plotly_white",
                 )
-                st.plotly_chart(apply_chart_theme(fig), width="stretch")
+                st.plotly_chart(apply_chart_theme(fig), width="stretch", theme=None)
                 exp = competition.get("expected_correct_out_of_10")
                 if exp is not None:
                     st.info(
@@ -133,16 +133,16 @@ def render():
                 if cols:
                     melt = results.melt(id_vars="Model", value_vars=cols, var_name="Metric", value_name="Score")
                     fig_cmp = px.bar(melt, x="Model", y="Score", color="Metric", barmode="group", range_y=[0, 1], template="plotly_white")
-                    st.plotly_chart(apply_chart_theme(fig_cmp), width="stretch")
+                    st.plotly_chart(apply_chart_theme(fig_cmp), width="stretch", theme=None)
             elif "Test_RMSE" in results:
                 fig_rmse = px.bar(results.sort_values("Test_RMSE"), x="Model", y="Test_RMSE", title="Test RMSE — Lower is Better", template="plotly_white")
-                st.plotly_chart(apply_chart_theme(fig_rmse), width="stretch")
+                st.plotly_chart(apply_chart_theme(fig_rmse), width="stretch", theme=None)
             elif task in ["clustering", "dimensionality_reduction"]:
                 cols = [c for c in results.columns if c not in ["Model", "Generalization_Gap", "Model_Size_KB", "Fit_Seconds"]]
                 if cols:
                     melt = results.melt(id_vars="Model", value_vars=cols, var_name="Metric", value_name="Score")
                     fig_unsup = px.bar(melt, x="Model", y="Score", color="Metric", barmode="group", template="plotly_white")
-                    st.plotly_chart(apply_chart_theme(fig_unsup), width="stretch")
+                    st.plotly_chart(apply_chart_theme(fig_unsup), width="stretch", theme=None)
 
     with tab_diag:
         if diag_open:
@@ -156,7 +156,7 @@ def render():
             if "Generalization_Gap" in results:
                 fig = px.bar(results, x="Model", y="Generalization_Gap", title="Train–Test Generalization Gap", template="plotly_white")
                 fig.add_hline(y=0, line_dash="dash")
-                st.plotly_chart(apply_chart_theme(fig), width="stretch")
+                st.plotly_chart(apply_chart_theme(fig), width="stretch", theme=None)
                 st.caption("A large gap can indicate overfitting. Low train and test performance together can indicate underfitting.")
 
             failures = details.get("__failures__", []) if isinstance(details, dict) else []
@@ -175,7 +175,7 @@ def render():
                         labels={"x": "Predicted", "y": "Actual"}, color_continuous_scale="Teal",
                         title=f"Confusion Matrix — {model_name}",
                     )
-                    st.plotly_chart(apply_chart_theme(fig), width="stretch")
+                    st.plotly_chart(apply_chart_theme(fig), width="stretch", theme=None)
                 if diag.get("classification_report") is not None:
                     st.dataframe(pd.DataFrame(diag["classification_report"]).T, width="stretch")
             elif task == "regression":
@@ -190,12 +190,12 @@ def render():
                         fig = px.scatter(frame, x="Actual", y="Predicted", opacity=.5, title="Actual vs Predicted", template="plotly_white")
                         lo, hi = float(min(y_true.min(), pred.min())), float(max(y_true.max(), pred.max()))
                         fig.add_trace(go.Scatter(x=[lo, hi], y=[lo, hi], mode="lines", name="Ideal"))
-                        st.plotly_chart(apply_chart_theme(fig), width="stretch")
+                        st.plotly_chart(apply_chart_theme(fig), width="stretch", theme=None)
                     with c2:
                         frame = pd.DataFrame({"Predicted": pred, "Residual": y_true - pred})
                         fig = px.scatter(frame, x="Predicted", y="Residual", opacity=.5, title="Residuals", template="plotly_white")
                         fig.add_hline(y=0, line_dash="dash")
-                        st.plotly_chart(apply_chart_theme(fig), width="stretch")
+                        st.plotly_chart(apply_chart_theme(fig), width="stretch", theme=None)
             else:
                 st.info("Detailed residual and confusion matrix diagnostics are not applicable for Unsupervised Learning.", icon=":material/info:")
 
@@ -216,7 +216,7 @@ def render():
                         except Exception:
                             pass
                     fig_roc.update_layout(template="plotly_white", xaxis_title="False Positive Rate", yaxis_title="True Positive Rate")
-                    st.plotly_chart(apply_chart_theme(fig_roc), width="stretch")
+                    st.plotly_chart(apply_chart_theme(fig_roc), width="stretch", theme=None)
                 else:
                     st.info("ROC comparison here is shown for binary classification.", icon=":material/info:")
             elif task == "regression":
@@ -238,7 +238,7 @@ def render():
                     color="Importance", color_continuous_scale="Teal",
                     title=f"Top Features — {name}", template="plotly_white",
                 )
-                st.plotly_chart(apply_chart_theme(fig), width="stretch")
+                st.plotly_chart(apply_chart_theme(fig), width="stretch", theme=None)
                 st.dataframe(top, width="stretch", hide_index=True)
                 st.caption("Feature importance describes model association, not causation.")
 
@@ -263,7 +263,7 @@ def render():
                 if loss is not None:
                     frame = pd.DataFrame({"Iteration": np.arange(1, len(loss) + 1), "Loss": loss})
                     fig_loss = px.line(frame, x="Iteration", y="Loss", title="Training Loss", template="plotly_white")
-                    st.plotly_chart(apply_chart_theme(fig_loss), width="stretch")
+                    st.plotly_chart(apply_chart_theme(fig_loss), width="stretch", theme=None)
                     st.metric("Iterations Used", diag.get("n_iter", "—"))
 
     with tab_export:

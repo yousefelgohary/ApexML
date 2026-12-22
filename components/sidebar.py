@@ -99,33 +99,34 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
     if is_dark:
         theme_vars = """
         :root {
+            color-scheme: dark;
             --apex-bg: #0B1120;
             --apex-surface: #151F32;
             --apex-surface-elevated: #1E293B;
             --apex-sidebar-bg: #0F172A;
-            --apex-sidebar-border: rgba(148, 163, 184, 0.15);
+            --apex-sidebar-border: rgba(148, 163, 184, 0.16);
             --apex-text: #F1F5F9;
             --apex-text-muted: #94A3B8;
             --apex-text-subtle: #64748B;
             --apex-accent: #10B981;
             --apex-accent-strong: #34D399;
             --apex-accent-soft: rgba(16, 185, 129, 0.16);
-            --apex-accent-border: rgba(16, 185, 129, 0.36);
-            --apex-hover-bg: rgba(255, 255, 255, 0.065);
+            --apex-accent-border: rgba(16, 185, 129, 0.38);
+            --apex-hover-bg: rgba(255, 255, 255, 0.055);
             --apex-card-border: rgba(148, 163, 184, 0.18);
-            --apex-divider: rgba(148, 163, 184, 0.14);
-            --apex-shadow: 0 4px 18px rgba(0, 0, 0, 0.32);
+            --apex-divider: rgba(148, 163, 184, 0.15);
+            --apex-shadow: 0 4px 18px rgba(0, 0, 0, 0.34);
             --apex-peak-color: #F8FAFC;
             --apex-tooltip-bg: #1E293B;
             --apex-tooltip-text: #F8FAFC;
             --apex-tooltip-border: rgba(148, 163, 184, 0.28);
-            --apex-chip-bg: rgba(148, 163, 184, 0.10);
-            --apex-chip-border: rgba(148, 163, 184, 0.22);
+            --apex-chip-bg: rgba(148, 163, 184, 0.12);
+            --apex-chip-border: rgba(148, 163, 184, 0.24);
             --apex-chip-text: #E2E8F0;
         }
         """
         dark_overrides = """
-        /* ════ DARK MODE SURFACES & TYPOGRAPHY ════ */
+        /* ════ DARK MODE SURFACES & BASE TYPOGRAPHY ════ */
         .stApp,
         [data-testid="stAppViewContainer"],
         [data-testid="stMain"],
@@ -143,20 +144,57 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
         [data-testid="stMain"] li,
         [data-testid="stMain"] label,
         [data-testid="stMain"] .stMarkdown,
-        [data-testid="stMain"] .stHtml,
-        [data-testid="stMain"] .stCaption {
+        [data-testid="stMain"] .stHtml {
             color: var(--apex-text) !important;
         }
 
+        /* Preserve intentional semantic & muted text hierarchy over base p rule */
+        [data-testid="stMain"] p.apex-slogan,
+        [data-testid="stMain"] .apex-slogan,
+        .sb-slogan {
+            color: var(--apex-accent-strong) !important;
+        }
+        [data-testid="stMain"] p.apex-hero-subtitle,
+        [data-testid="stMain"] .apex-hero-subtitle,
+        [data-testid="stMain"] .apex-page-subtitle,
+        [data-testid="stMain"] [data-testid="stCaptionContainer"],
+        [data-testid="stMain"] [data-testid="stCaptionContainer"] p,
         [data-testid="stMain"] .stCaption,
+        [data-testid="stMain"] .stCaption p,
         [data-testid="stMain"] small {
             color: var(--apex-text-muted) !important;
+        }
+        [data-testid="stMain"] a {
+            color: var(--apex-accent-strong) !important;
+        }
+        [data-testid="stMain"] blockquote {
+            border-left: 3px solid var(--apex-accent) !important;
+            background: rgba(148, 163, 184, 0.08) !important;
+            padding: 8px 14px !important;
+            border-radius: 0 8px 8px 0 !important;
+        }
+        [data-testid="stMain"] blockquote p {
+            color: var(--apex-text-muted) !important;
+        }
+        [data-testid="stMain"] table {
+            border-color: var(--apex-card-border) !important;
+        }
+        [data-testid="stMain"] table th {
+            background-color: var(--apex-surface-elevated) !important;
+            color: var(--apex-text) !important;
+            border-color: var(--apex-card-border) !important;
+        }
+        [data-testid="stMain"] table td {
+            background-color: var(--apex-surface) !important;
+            color: var(--apex-text) !important;
+            border-color: var(--apex-divider) !important;
         }
 
         hr {
             border-color: var(--apex-divider) !important;
         }
 
+        /* ════ METRIC CARDS & CUSTOM CARDS IN DARK MODE ════ */
         div[data-testid="stMetric"],
         div[data-testid="metric-container"],
         div[style*="background: white"],
@@ -165,13 +203,40 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
             border-color: var(--apex-card-border) !important;
             color: var(--apex-text) !important;
         }
-
-        div[data-testid="stMetricValue"],
-        div[data-testid="stMetricLabel"] {
-            color: var(--apex-text) !important;
+        [data-testid="stMain"] div[data-testid="stMetricLabel"],
+        [data-testid="stMain"] div[data-testid="stMetricLabel"] p,
+        [data-testid="stMain"] div[data-testid="stMetricLabel"] span {
+            color: var(--apex-text-muted) !important;
+        }
+        [data-testid="stMain"] div[data-testid="stMetricLabel"] [data-testid="stIconMaterial"],
+        [data-testid="stMain"] div[data-testid="stMetricLabel"] span[role="img"][aria-label$=" icon"] {
+            color: var(--apex-accent-strong) !important;
+        }
+        [data-testid="stMain"] div[data-testid="stMetricValue"],
+        [data-testid="stMain"] div[data-testid="stMetricValue"] div {
+            color: #F8FAFC !important;
+        }
+        .apex-module-card:hover {
+            border-color: rgba(16, 185, 129, 0.45) !important;
+            box-shadow: 0 8px 26px rgba(16, 185, 129, 0.16) !important;
         }
 
-        /* Main area secondary, download & segmented control buttons in Dark Mode */
+        /* ════ MAIN AREA BUTTONS & SEGMENTED CONTROLS IN DARK MODE ════ */
+        [data-testid="stMain"] .stButton > button p,
+        [data-testid="stMain"] .stButton > button span,
+        [data-testid="stMain"] .stButton > button [data-testid="stIconMaterial"],
+        [data-testid="stMain"] .stDownloadButton > button p,
+        [data-testid="stMain"] .stDownloadButton > button span,
+        [data-testid="stMain"] .stDownloadButton > button [data-testid="stIconMaterial"],
+        [data-testid="stMain"] [data-testid="stButtonGroup"] button p,
+        [data-testid="stMain"] [data-testid="stButtonGroup"] button span,
+        [data-testid="stMain"] [data-testid="stButtonGroup"] button [data-testid="stIconMaterial"] {
+            color: inherit !important;
+        }
+        [data-testid="stMain"] .stButton > button[data-testid="stBaseButton-primary"],
+        [data-testid="stMain"] .stButton > button[kind="primary"] {
+            color: #FFFFFF !important;
+        }
         [data-testid="stMain"] .stButton > button[data-testid="stBaseButton-secondary"],
         [data-testid="stMain"] .stButton > button[kind="secondary"],
         [data-testid="stMain"] .stDownloadButton > button,
@@ -189,77 +254,204 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
             color: var(--apex-accent-strong) !important;
         }
         [data-testid="stButtonGroup"] button[aria-checked="true"],
+        [data-testid="stButtonGroup"] button[aria-pressed="true"],
         [data-testid="stButtonGroup"] button[data-testid="stBaseButton-segmented_controlActive"] {
             background-color: var(--apex-accent-soft) !important;
             border-color: var(--apex-accent-border) !important;
             color: var(--apex-accent-strong) !important;
         }
-
-        /* Tabs in Dark Mode */
-        .stTabs [data-baseweb="tab"] {
-            background: rgba(255, 255, 255, 0.04) !important;
-            border-color: var(--apex-card-border) !important;
+        [data-testid="stMain"] .stButton > button[data-testid="stBaseButton-tertiary"],
+        [data-testid="stMain"] .stButton > button[kind="tertiary"] {
+            background: transparent !important;
             color: var(--apex-text-muted) !important;
         }
-        .stTabs [data-baseweb="tab"]:hover {
-            background: rgba(255, 255, 255, 0.08) !important;
+        [data-testid="stMain"] .stButton > button[data-testid="stBaseButton-tertiary"]:hover,
+        [data-testid="stMain"] .stButton > button[kind="tertiary"]:hover {
+            background: var(--apex-hover-bg) !important;
             color: var(--apex-text) !important;
         }
-        .stTabs [aria-selected="true"] {
-            background: rgba(16, 185, 129, 0.20) !important;
-            color: #34D399 !important;
-            border-color: rgba(16, 185, 129, 0.50) !important;
-        }
-        .stTabs [data-baseweb="tab-highlight"] {
-            background-color: #10B981 !important;
-        }
-        .stTabs [data-baseweb="tab-border"] {
-            background-color: var(--apex-divider) !important;
+        [data-testid="stMain"] .stButton > button:disabled,
+        [data-testid="stMain"] .stDownloadButton > button:disabled {
+            opacity: 0.45 !important;
         }
 
-        /* ════ EXPANDERS IN DARK MODE (fixes white-on-white expanded header!) ════ */
+        /* ════ TABS IN DARK MODE (Streamlit 1.59+ React Aria & legacy BaseWeb) ════ */
+        [data-testid="stMain"] [data-testid="stTabs"] [role="tablist"],
+        [data-testid="stMain"] .stTabs [data-baseweb="tab-list"] {
+            border-bottom: 1px solid var(--apex-divider) !important;
+            box-shadow: none !important;
+        }
+        [data-testid="stMain"] [data-testid="stTabs"] [data-testid="stTab"],
+        [data-testid="stMain"] [data-testid="stTabs"] [role="tab"],
+        [data-testid="stMain"] .stTabs [data-baseweb="tab"] {
+            background: rgba(255, 255, 255, 0.045) !important;
+            border: 1px solid var(--apex-card-border) !important;
+            color: var(--apex-text-muted) !important;
+        }
+        [data-testid="stMain"] [data-testid="stTabs"] [data-testid="stTab"]:hover,
+        [data-testid="stMain"] [data-testid="stTabs"] [role="tab"]:hover,
+        [data-testid="stMain"] .stTabs [data-baseweb="tab"]:hover {
+            background: rgba(255, 255, 255, 0.09) !important;
+            border-color: rgba(148, 163, 184, 0.30) !important;
+            color: var(--apex-text) !important;
+        }
+        [data-testid="stMain"] [data-testid="stTabs"] [data-testid="stTab"]:is([aria-selected="true"], [data-selected="true"], [data-selected]),
+        [data-testid="stMain"] [data-testid="stTabs"] [role="tab"]:is([aria-selected="true"], [data-selected="true"], [data-selected]),
+        [data-testid="stMain"] .stTabs [data-baseweb="tab"][aria-selected="true"] {
+            background: rgba(16, 185, 129, 0.20) !important;
+            color: #34D399 !important;
+            border-color: rgba(16, 185, 129, 0.52) !important;
+            box-shadow: 0 2px 10px rgba(16, 185, 129, 0.16) !important;
+        }
+        [data-testid="stMain"] [data-testid="stTabs"] [data-testid="stTab"] p,
+        [data-testid="stMain"] [data-testid="stTabs"] [data-testid="stTab"] span,
+        [data-testid="stMain"] [data-testid="stTabs"] [data-testid="stTab"] [data-testid="stIconMaterial"],
+        [data-testid="stMain"] [data-testid="stTabs"] [role="tab"] p,
+        [data-testid="stMain"] [data-testid="stTabs"] [role="tab"] span,
+        [data-testid="stMain"] [data-testid="stTabs"] [role="tab"] [data-testid="stIconMaterial"],
+        [data-testid="stMain"] .stTabs [data-baseweb="tab"] p,
+        [data-testid="stMain"] .stTabs [data-baseweb="tab"] span {
+            color: inherit !important;
+        }
+        [data-testid="stTabsScrollLeft"],
+        [data-testid="stTabsScrollRight"] {
+            background: var(--apex-surface-elevated) !important;
+            color: var(--apex-text) !important;
+            border: 1px solid var(--apex-card-border) !important;
+        }
+
+        /* ════ ALERTS IN DARK MODE (st.info / st.success / st.warning / st.error) ════ */
+        [data-testid="stMain"] [data-testid="stAlertContainer"],
+        [data-testid="stMain"] .stAlertContainer,
+        [data-testid="stMain"] [data-testid="stNotification"],
+        [data-testid="stMain"] .stAlert > div[role="alert"] {
+            background-color: #1E293B !important;
+            border: 1px solid rgba(148, 163, 184, 0.30) !important;
+            color: #F1F5F9 !important;
+            border-radius: 10px !important;
+        }
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {
+            background-color: rgba(59, 130, 246, 0.14) !important;
+            border-color: rgba(96, 165, 250, 0.36) !important;
+            color: #DBEAFE !important;
+        }
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) [data-testid="stAlertDynamicIcon"],
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) [data-testid="stIconMaterial"],
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) svg {
+            color: #60A5FA !important;
+            fill: currentColor !important;
+        }
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) {
+            background-color: rgba(16, 185, 129, 0.14) !important;
+            border-color: rgba(52, 211, 153, 0.38) !important;
+            color: #D1FAE5 !important;
+        }
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) [data-testid="stAlertDynamicIcon"],
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) [data-testid="stIconMaterial"],
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) svg {
+            color: #34D399 !important;
+            fill: currentColor !important;
+        }
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) {
+            background-color: rgba(245, 158, 11, 0.14) !important;
+            border-color: rgba(251, 191, 36, 0.38) !important;
+            color: #FEF3C7 !important;
+        }
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) [data-testid="stAlertDynamicIcon"],
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) [data-testid="stIconMaterial"],
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) svg {
+            color: #FBBF24 !important;
+            fill: currentColor !important;
+        }
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {
+            background-color: rgba(239, 68, 68, 0.15) !important;
+            border-color: rgba(248, 113, 113, 0.40) !important;
+            color: #FEE2E2 !important;
+        }
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) [data-testid="stAlertDynamicIcon"],
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) [data-testid="stIconMaterial"],
+        [data-testid="stMain"] [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) svg {
+            color: #F87171 !important;
+            fill: currentColor !important;
+        }
+        [data-testid="stMain"] [data-testid="stAlertContainer"] p,
+        [data-testid="stMain"] [data-testid="stAlertContainer"] li,
+        [data-testid="stMain"] [data-testid="stAlertContainer"] span,
+        [data-testid="stMain"] [data-testid="stAlertContainer"] strong,
+        [data-testid="stMain"] [data-testid="stAlertContainer"] a,
+        [data-testid="stMain"] [data-testid="stNotification"] p,
+        [data-testid="stMain"] [data-testid="stNotification"] span,
+        [data-testid="stMain"] [data-testid="stNotification"] strong {
+            color: inherit !important;
+        }
+        [data-testid="stMain"] [data-testid="stAlertContainer"] code,
+        [data-testid="stMain"] [data-testid="stNotification"] code {
+            background-color: rgba(15, 23, 42, 0.52) !important;
+            color: #FFFFFF !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+            border-radius: 5px !important;
+            padding: 0.12em 0.42em !important;
+        }
+
+        /* ════ EXPANDERS IN DARK MODE (no white inner border or white header!) ════ */
         [data-testid="stExpander"] {
             background-color: var(--apex-surface) !important;
             border: 1px solid var(--apex-card-border) !important;
             border-radius: 12px !important;
             overflow: hidden !important;
         }
-        [data-testid="stExpander"] details,
-        [data-testid="stExpander"] details summary,
-        [data-testid="stExpander"] details[open] summary,
-        [data-testid="stExpander"] summary:hover,
-        [data-testid="stExpander"] summary:focus {
+        [data-testid="stExpander"] details {
+            border: none !important;
+            background-color: transparent !important;
+        }
+        [data-testid="stExpander"] details summary {
             background-color: var(--apex-surface-elevated) !important;
             color: var(--apex-text) !important;
+            border-bottom: 1px solid transparent !important;
+        }
+        [data-testid="stExpander"] details[open] > summary {
             border-bottom: 1px solid var(--apex-divider) !important;
         }
-        [data-testid="stExpander"] summary p,
-        [data-testid="stExpander"] summary span,
-        [data-testid="stExpander"] summary svg {
-            color: var(--apex-text) !important;
-            fill: var(--apex-text) !important;
+        [data-testid="stExpander"] summary:hover,
+        [data-testid="stExpander"] summary:focus {
+            background-color: #26354C !important;
+            color: #FFFFFF !important;
+        }
+        [data-testid="stMain"] [data-testid="stExpander"] summary p,
+        [data-testid="stMain"] [data-testid="stExpander"] summary span,
+        [data-testid="stMain"] [data-testid="stExpander"] summary [data-testid="stIconMaterial"],
+        [data-testid="stMain"] [data-testid="stExpander"] summary svg {
+            color: inherit !important;
+            fill: currentColor !important;
         }
         [data-testid="stExpanderDetails"] {
             background-color: var(--apex-surface) !important;
             color: var(--apex-text) !important;
         }
 
-        /* ════ SELECTBOX, MULTISELECT & DROPDOWN POPOVERS IN DARK MODE (Streamlit 1.65 React Aria + BaseWeb) ════ */
+        /* ════ SELECTBOX, MULTISELECT, NUMBER/TEXT INPUTS & DROPDOWNS IN DARK MODE ════ */
         [data-baseweb="select"] > div,
         [data-baseweb="input"] > div,
         [data-baseweb="base-input"],
         [data-baseweb="textarea"] > div,
+        [data-testid="stNumberInputContainer"],
+        [data-testid="stTextInputRootElement"],
         .stNumberInput > div > div,
         .stTextInput > div > div,
-        [data-testid="stSelectbox"] > div:last-of-type > div,
         [data-testid="stSelectbox"] div:has(> input),
         [data-testid="stSelectbox"] [role="combobox"],
-        [data-testid="stMultiSelect"] > div:last-of-type > div,
-        [data-testid="stMultiSelect"] div:has(> input),
+        [data-testid="stMultiSelect"] div:has(> [data-testid="stMultiSelectTagsContainer"]),
         [data-testid="stMultiSelect"] [role="combobox"] {
             background-color: var(--apex-surface) !important;
             color: var(--apex-text) !important;
             border-color: var(--apex-card-border) !important;
+        }
+        [data-testid="stNumberInputContainer"]:focus-within,
+        [data-testid="stTextInputRootElement"]:focus-within,
+        [data-testid="stSelectbox"] div:has(> input):focus-within,
+        [data-testid="stMultiSelect"] div:has(> [data-testid="stMultiSelectTagsContainer"]):focus-within {
+            border-color: var(--apex-accent) !important;
+            box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35) !important;
         }
         [data-baseweb="select"] input,
         [data-baseweb="select"] span,
@@ -267,11 +459,26 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
         [data-testid="stSelectbox"] input,
         [data-testid="stSelectbox"] span,
         [data-testid="stMultiSelect"] input,
+        [data-testid="stNumberInputField"],
+        [data-testid="stTextInputField"],
         .stNumberInput input,
         .stTextInput input,
         textarea {
+            background-color: transparent !important;
             color: var(--apex-text) !important;
             -webkit-text-fill-color: var(--apex-text) !important;
+            caret-color: var(--apex-accent-strong) !important;
+        }
+        [data-testid="stSelectbox"] input::placeholder,
+        [data-testid="stMultiSelect"] input::placeholder,
+        [data-testid="stNumberInputField"]::placeholder,
+        [data-testid="stTextInputField"]::placeholder,
+        textarea::placeholder {
+            color: var(--apex-text-subtle) !important;
+            -webkit-text-fill-color: var(--apex-text-subtle) !important;
+        }
+        [data-testid="InputInstructions"] {
+            color: var(--apex-text-muted) !important;
         }
         [data-baseweb="select"] svg,
         [data-testid="stSelectbox"] svg,
@@ -280,25 +487,46 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
             color: var(--apex-text-muted) !important;
         }
         [data-testid="stSelectbox"] button,
-        [data-testid="stMultiSelect"] button {
+        [data-testid="stMultiSelect"] button,
+        [data-testid="stNumberInputClearButton"],
+        [data-testid="stTextInputClearButton"] {
             background: transparent !important;
             color: var(--apex-text-muted) !important;
         }
-        /* Keep multiselect tags readable emerald pills with crisp text */
+        [data-testid="stSelectbox"] button:hover,
+        [data-testid="stMultiSelect"] button:hover,
+        [data-testid="stNumberInputClearButton"]:hover,
+        [data-testid="stTextInputClearButton"]:hover {
+            color: var(--apex-text) !important;
+        }
+
+        /* Keep multiselect tags cleanly styled per-pill (React Aria [data-tag] & BaseWeb [data-baseweb="tag"]) */
+        [data-testid="stMultiSelectTagsContainer"],
+        [data-testid="stMultiSelectTagsContainer"] [role="group"] {
+            background: transparent !important;
+            border: none !important;
+        }
         [data-baseweb="tag"],
-        [data-testid="stMultiSelectTagsContainer"] [role="gridcell"] > div,
-        [data-testid="stMultiSelectTagsContainer"] > div {
-            background-color: rgba(16, 185, 129, 0.22) !important;
+        [data-testid="stMultiSelectTagsContainer"] [data-tag] {
+            background-color: rgba(16, 185, 129, 0.20) !important;
             border: 1px solid rgba(16, 185, 129, 0.45) !important;
             color: #A7F3D0 !important;
+            border-radius: 6px !important;
+            margin: 0 !important;
         }
         [data-baseweb="tag"] span,
         [data-baseweb="tag"] svg,
-        [data-testid="stMultiSelectTagsContainer"] span,
-        [data-testid="stMultiSelectTagsContainer"] svg {
+        [data-testid="stMultiSelectTagsContainer"] [data-tag] span,
+        [data-testid="stMultiSelectTagsContainer"] [data-tag] svg,
+        [data-testid="stMultiSelectTagsContainer"] [data-tag] button {
             color: #A7F3D0 !important;
             fill: #A7F3D0 !important;
             -webkit-text-fill-color: #A7F3D0 !important;
+        }
+        [data-testid="stMultiSelectTagsContainer"] [data-tag] button:hover,
+        [data-testid="stMultiSelectTagsContainer"] [data-tag] button:hover svg {
+            color: #FFFFFF !important;
+            fill: #FFFFFF !important;
         }
 
         /* Dropdown Popover Menus (portaled to body — React Aria + BaseWeb!) */
@@ -317,9 +545,9 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
         [data-testid="stSelectboxVirtualDropdown"],
         [data-testid="stMultiSelectDropdown"],
         [data-baseweb="popover"] {
-            border: 1px solid var(--apex-card-border) !important;
+            border: 1px solid rgba(148, 163, 184, 0.28) !important;
             border-radius: 10px !important;
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.50) !important;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
         }
         [role="listbox"] [role="option"],
         [data-testid="stSelectboxVirtualDropdown"] [role="option"],
@@ -335,52 +563,104 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
             color: var(--apex-text) !important;
         }
         [role="listbox"] [role="option"]:hover,
-        [role="listbox"] [role="option"][aria-selected="true"],
-        [role="listbox"] [role="option"][data-focused="true"],
-        [role="listbox"] [role="option"][data-hovered="true"],
+        [role="listbox"] [role="option"]:is([aria-selected="true"], [data-focused="true"], [data-focused], [data-hovered="true"], [data-hovered]),
         ul[role="listbox"] li:hover,
         li[role="option"]:hover,
         li[role="option"][aria-selected="true"] {
-            background-color: rgba(16, 185, 129, 0.20) !important;
+            background-color: rgba(16, 185, 129, 0.22) !important;
             color: #FFFFFF !important;
         }
 
         /* Number input +/- stepper buttons */
         [data-testid="stNumberInputStepDown"],
-        [data-testid="stNumberInputStepUp"],
-        .stNumberInput button {
+        [data-testid="stNumberInputStepUp"] {
             background-color: var(--apex-surface-elevated) !important;
             color: var(--apex-text) !important;
-            border-color: var(--apex-card-border) !important;
+            border-left: 1px solid var(--apex-card-border) !important;
         }
-        [data-testid="stNumberInputStepDown"]:hover,
-        [data-testid="stNumberInputStepUp"]:hover,
-        .stNumberInput button:hover {
-            background-color: rgba(16, 185, 129, 0.22) !important;
+        [data-testid="stNumberInputStepDown"]:hover:enabled,
+        [data-testid="stNumberInputStepUp"]:hover:enabled {
+            background-color: rgba(16, 185, 129, 0.24) !important;
             color: #34D399 !important;
         }
-        .stNumberInput button svg {
-            fill: var(--apex-text) !important;
-            color: var(--apex-text) !important;
+        [data-testid="stNumberInputStepDown"]:disabled,
+        [data-testid="stNumberInputStepUp"]:disabled {
+            opacity: 0.35 !important;
+        }
+        [data-testid="stNumberInputStepDown"] svg,
+        [data-testid="stNumberInputStepUp"] svg {
+            fill: currentColor !important;
+            color: inherit !important;
         }
 
-        /* Unchecked Radio circle & Checkbox box in Dark Mode (no outer text border!) */
+        /* ════ SLIDERS, RADIOS, CHECKBOXES, TOGGLES, PROGRESS & SPINNER IN DARK MODE ════ */
+        [data-testid="stMain"] [data-testid="stSliderThumbValue"],
+        [data-testid="stMain"] [data-testid="stSliderThumbValue"] p,
+        [data-testid="stMain"] [data-testid="stSliderThumbValue"] span {
+            color: var(--apex-accent-strong) !important;
+            font-weight: 600 !important;
+        }
+        [data-testid="stMain"] [data-testid="stSliderTickBar"],
+        [data-testid="stMain"] [data-testid="stSliderTickBar"] p,
+        [data-testid="stMain"] [data-testid="stSliderTickBar"] span {
+            color: var(--apex-text-muted) !important;
+        }
+
+        /* Radio buttons (React Aria [data-testid="stRadioOption"] + disabled states) */
         [data-testid="stRadioOption"] > div > div:first-child {
             background-color: var(--apex-surface-elevated) !important;
-            border-color: rgba(148, 163, 184, 0.50) !important;
+            border: 1.5px solid rgba(148, 163, 184, 0.52) !important;
         }
-        [data-testid="stRadioOption"][data-selected="true"] > div > div:first-child {
+        [data-testid="stRadioOption"]:hover > div > div:first-child {
+            border-color: var(--apex-accent) !important;
+        }
+        [data-testid="stRadioOption"]:is([data-selected], [data-selected="true"]) > div > div:first-child {
             background-color: #10B981 !important;
             border-color: #10B981 !important;
         }
+        [data-testid="stRadioOption"]:is([data-disabled], [data-disabled="true"]) {
+            opacity: 0.48 !important;
+        }
+
+        /* Checkboxes & Toggles (Streamlit 1.65+ React Aria div box/track + legacy BaseWeb span) */
+        [data-testid="stCheckbox"] label > div:first-of-type,
         [data-testid="stCheckbox"] label > span:first-of-type {
             background-color: var(--apex-surface-elevated) !important;
-            border: 1.5px solid rgba(148, 163, 184, 0.45) !important;
+            border: 1.5px solid rgba(148, 163, 184, 0.52) !important;
         }
+        [data-testid="stCheckbox"] label:hover > div:first-of-type,
+        [data-testid="stCheckbox"] label:hover > span:first-of-type {
+            border-color: var(--apex-accent) !important;
+        }
+        [data-testid="stCheckbox"] label:is([data-selected], [data-selected="true"]) > div:first-of-type,
+        [data-testid="stCheckbox"] label:has(input:checked) > div:first-of-type,
         [data-testid="stCheckbox"] input:checked + span,
         [data-testid="stCheckbox"] label:has(input:checked) > span:first-of-type {
             background-color: #10B981 !important;
             border-color: #10B981 !important;
+        }
+        [data-testid="stCheckbox"] label > div:first-of-type > div {
+            background-color: #F8FAFC !important;
+        }
+        [data-testid="stCheckbox"] label:is([data-selected], [data-selected="true"]) > div:first-of-type svg,
+        [data-testid="stCheckbox"] label:has(input:checked) > div:first-of-type svg {
+            stroke: #FFFFFF !important;
+            color: #FFFFFF !important;
+        }
+        [data-testid="stCheckbox"]:has([data-disabled]),
+        [data-testid="stCheckbox"] label:is([data-disabled], [data-disabled="true"]),
+        [data-testid="stCheckbox"]:has(input:disabled) {
+            opacity: 0.48 !important;
+        }
+
+        /* Progress Bar & Spinner */
+        [data-testid="stProgressBarTrack"],
+        [data-testid="stProgress"] [role="progressbar"] > div {
+            background-color: rgba(148, 163, 184, 0.20) !important;
+        }
+        [data-testid="stSpinner"] p,
+        [data-testid="stSpinner"] div {
+            color: var(--apex-text) !important;
         }
 
         /* ════ FILE UPLOADER & UPLOADED FILE CHIPS IN DARK MODE ════ */
@@ -390,13 +670,15 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
             border: 1.5px dashed rgba(148, 163, 184, 0.34) !important;
             border-radius: 12px !important;
         }
-        [data-testid="stFileUploader"] section *,
+        [data-testid="stFileUploaderDropzone"]:hover {
+            border-color: rgba(16, 185, 129, 0.55) !important;
+        }
         [data-testid="stFileUploaderDropzone"] *,
         [data-testid="stFileUploaderDropzoneInstructions"] span,
         [data-testid="stFileUploaderDropzoneInstructions"] small {
             color: #CBD5E1 !important;
         }
-        [data-testid="stFileUploader"] button:not([data-testid="stFileChipDeleteBtn"]),
+        /* Style ONLY the Upload/Browse button inside the dropzone — never the ? tooltip or chip X button! */
         [data-testid="stFileUploaderDropzone"] button:not([data-testid="stFileChipDeleteBtn"]) {
             background: linear-gradient(135deg, #10B981, #059669) !important;
             color: #FFFFFF !important;
@@ -404,7 +686,6 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
             border-radius: 8px !important;
             font-weight: 600 !important;
         }
-        [data-testid="stFileUploader"] button:not([data-testid="stFileChipDeleteBtn"]) *,
         [data-testid="stFileUploaderDropzone"] button:not([data-testid="stFileChipDeleteBtn"]) * {
             color: #FFFFFF !important;
         }
@@ -426,17 +707,80 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
         [data-testid="stFileUploaderFile"] small {
             color: #94A3B8 !important;
         }
+        [data-testid="stFileUploaderDropzone"] [data-testid="stFileChipDeleteBtn"],
+        [data-testid="stFileUploaderDropzone"] [data-testid="stFileChipDeleteBtn"] button,
+        [data-testid="stFileUploaderDropzone"] [data-testid="stFileChip"] button,
         [data-testid="stFileChipDeleteBtn"],
+        [data-testid="stFileChipDeleteBtn"] button,
+        [data-testid="stFileChip"] button,
         [data-testid="stFileUploaderDeleteBtn"] button {
             background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
             color: #94A3B8 !important;
+            border-radius: 6px !important;
         }
+        [data-testid="stFileUploaderDropzone"] [data-testid="stFileChipDeleteBtn"] button *,
+        [data-testid="stFileUploaderDropzone"] [data-testid="stFileChip"] button *,
+        [data-testid="stFileChipDeleteBtn"] button *,
+        [data-testid="stFileChip"] button * {
+            color: inherit !important;
+        }
+        [data-testid="stFileUploaderDropzone"] [data-testid="stFileChipDeleteBtn"]:hover,
+        [data-testid="stFileUploaderDropzone"] [data-testid="stFileChipDeleteBtn"] button:hover,
+        [data-testid="stFileUploaderDropzone"] [data-testid="stFileChip"] button:hover,
         [data-testid="stFileChipDeleteBtn"]:hover,
+        [data-testid="stFileChipDeleteBtn"] button:hover,
+        [data-testid="stFileChip"] button:hover,
         [data-testid="stFileUploaderDeleteBtn"] button:hover {
+            background: rgba(248, 113, 113, 0.14) !important;
             color: #F87171 !important;
         }
 
-        /* ════ DATAFRAMES & DATA EDITORS IN DARK MODE (Glide canvas grid adaptation) ════ */
+        /* ════ TOOLTIP ? ICONS & PORTALED TOOLTIP POPOVERS IN DARK MODE ════ */
+        [data-testid="stTooltipIcon"] button,
+        [data-testid="stTooltipHoverTarget"] button {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            color: #94A3B8 !important;
+        }
+        [data-testid="stTooltipIcon"] button:hover,
+        [data-testid="stTooltipHoverTarget"] button:hover {
+            background: rgba(255, 255, 255, 0.08) !important;
+            color: #F1F5F9 !important;
+        }
+        [data-testid="stTooltipIcon"] svg {
+            color: #94A3B8 !important;
+            stroke: currentColor !important;
+            fill: none !important;
+        }
+        [data-testid="stTooltipIcon"]:hover svg {
+            color: #F1F5F9 !important;
+        }
+        [data-testid="stTooltipContent"],
+        [data-testid="stDataFrameTooltipContent"],
+        [data-baseweb="tooltip"] > div {
+            background-color: #1E293B !important;
+            color: #F1F5F9 !important;
+            border: 1px solid rgba(148, 163, 184, 0.30) !important;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.50) !important;
+        }
+        [data-testid="stTooltipContent"] *,
+        [data-testid="stDataFrameTooltipContent"] *,
+        [data-baseweb="tooltip"] * {
+            color: #F1F5F9 !important;
+        }
+        [data-testid="stTooltipErrorContent"] {
+            background-color: #2B151A !important;
+            color: #FEE2E2 !important;
+            border: 1px solid rgba(248, 113, 113, 0.45) !important;
+        }
+        [data-testid="stTooltipErrorContent"] * {
+            color: #FEE2E2 !important;
+        }
+
+        /* ════ DATAFRAMES, DATA EDITORS, TOOLBARS, MENUS, FULLSCREEN & MODALS IN DARK MODE ════ */
         [data-testid="stDataFrame"],
         [data-testid="stDataEditor"] {
             border: 1px solid var(--apex-card-border) !important;
@@ -445,11 +789,65 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
             background-color: #151F32 !important;
         }
         [data-testid="stDataFrame"] .stDataFrameGlideDataEditor,
-        [data-testid="stDataEditor"] .stDataFrameGlideDataEditor {
+        [data-testid="stDataEditor"] .stDataFrameGlideDataEditor,
+        [data-testid="stDataFrameGlideDataEditor"] {
             filter: invert(0.915) hue-rotate(180deg) contrast(0.96) !important;
         }
+        [data-testid="stElementToolbar"] {
+            background-color: #1E293B !important;
+            border: 1px solid rgba(148, 163, 184, 0.28) !important;
+            color: #E2E8F0 !important;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
+        }
+        [data-testid="stElementToolbar"] button,
+        [data-testid="stElementToolbarButton"] {
+            background: transparent !important;
+            color: #CBD5E1 !important;
+        }
+        [data-testid="stElementToolbar"] button:hover,
+        [data-testid="stElementToolbarButton"]:hover {
+            background: rgba(255, 255, 255, 0.08) !important;
+            color: #34D399 !important;
+        }
+        [data-testid="stDataFrameColumnMenu"],
+        [data-testid="stDataFrameColumnVisibilityMenu"],
+        [data-testid="stDataFrameColumnFormattingMenu"],
+        [data-testid="stDataFrameStatisticsMenu"],
+        [data-testid="stDataFrameButtonActionMenu"],
+        .gdg-search-bar {
+            background-color: #1E293B !important;
+            color: #F1F5F9 !important;
+            border: 1px solid rgba(148, 163, 184, 0.28) !important;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
+        }
+        [data-testid="stDataFrameColumnMenu"] *,
+        [data-testid="stDataFrameColumnVisibilityMenu"] *,
+        [data-testid="stDataFrameColumnFormattingMenu"] *,
+        [data-testid="stDataFrameStatisticsMenu"] *,
+        [data-testid="stDataFrameButtonActionMenu"] *,
+        .gdg-search-bar * {
+            color: #F1F5F9 !important;
+        }
+        .gdg-search-bar input {
+            background-color: #0F172A !important;
+            border: 1px solid rgba(148, 163, 184, 0.30) !important;
+        }
+        [data-testid="stFullScreenFrame"],
+        [data-testid="StyledFullScreenFrame"] {
+            background-color: var(--apex-bg) !important;
+        }
+        [data-testid="stModal"] [role="dialog"],
+        [data-testid="stToast"] {
+            background-color: var(--apex-surface-elevated) !important;
+            border: 1px solid var(--apex-card-border) !important;
+            color: var(--apex-text) !important;
+        }
+        [data-testid="stModal"] [role="dialog"] *,
+        [data-testid="stToast"] * {
+            color: var(--apex-text) !important;
+        }
 
-        /* ════ JSON VIEWER, ALERTS, CODE BLOCKS, TOOLTIP ICONS IN DARK MODE ════ */
+        /* ════ JSON VIEWER, CODE BLOCKS & INLINE CODE IN DARK MODE ════ */
         [data-testid="stJson"] {
             background-color: var(--apex-surface-elevated) !important;
             border: 1px solid var(--apex-card-border) !important;
@@ -459,22 +857,58 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
         [data-testid="stJson"] * {
             color: #E2E8F0 !important;
         }
-        [data-testid="stTooltipIcon"] svg {
-            color: #94A3B8 !important;
-            stroke: #94A3B8 !important;
-        }
-        .stCode, pre, code {
+        [data-testid="stCode"],
+        .stCode {
             background-color: var(--apex-surface-elevated) !important;
+            border: 1px solid var(--apex-card-border) !important;
+            border-radius: 10px !important;
             color: #E2E8F0 !important;
         }
-        .apex-slogan,
-        .sb-slogan {
-            color: var(--apex-accent-strong) !important;
+        [data-testid="stCode"] pre,
+        [data-testid="stCode"] code,
+        [data-testid="stCode"] span {
+            background-color: transparent !important;
+            color: #E2E8F0 !important;
+        }
+        [data-testid="stCode"] button {
+            background-color: rgba(15, 23, 42, 0.72) !important;
+            color: #CBD5E1 !important;
+            border: 1px solid rgba(148, 163, 184, 0.24) !important;
+        }
+        [data-testid="stCode"] button:hover {
+            color: #34D399 !important;
+            border-color: var(--apex-accent-border) !important;
+        }
+        [data-testid="stMain"] [data-testid="stMarkdownContainer"] code,
+        [data-testid="stMain"] [data-testid="stCaptionContainer"] code {
+            background-color: rgba(148, 163, 184, 0.14) !important;
+            color: #6EE7B7 !important;
+            border: 1px solid rgba(148, 163, 184, 0.22) !important;
+            border-radius: 5px !important;
+            padding: 0.12em 0.42em !important;
+        }
+        .badge-green {
+            background: rgba(16, 185, 129, 0.20) !important;
+            border: 1px solid rgba(16, 185, 129, 0.50) !important;
+            color: #34D399 !important;
+        }
+        [data-testid="stMain"] [data-testid="stMarkdownContainer"] pre {
+            background-color: var(--apex-surface-elevated) !important;
+            border: 1px solid var(--apex-card-border) !important;
+            border-radius: 10px !important;
+            color: #E2E8F0 !important;
+        }
+        [data-testid="stMain"] [data-testid="stMarkdownContainer"] pre code {
+            background-color: transparent !important;
+            border: none !important;
+            padding: 0 !important;
+            color: #E2E8F0 !important;
         }
         """
     else:
         theme_vars = """
         :root {
+            color-scheme: light;
             --apex-bg: #F8FAFC;
             --apex-surface: #FFFFFF;
             --apex-surface-elevated: #F1F5F9;
@@ -1728,19 +2162,25 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
     }}
 
     /* Allow multiselect pills to wrap cleanly inside the box while keeping X / chevron on the right */
+    [data-testid="stMultiSelect"] div:has(> [data-testid="stMultiSelectTagsContainer"]) {{
+        height: auto !important;
+        min-height: 42px !important;
+        max-height: 168px !important;
+        align-items: center !important;
+        padding: 4px 6px !important;
+        box-sizing: border-box !important;
+    }}
     [data-baseweb="select"] > div > div,
     [data-testid="stMultiSelectTagsContainer"] {{
         flex-wrap: wrap !important;
-        gap: 5px !important;
-        overflow: visible !important;
-    }}
-    [data-testid="stMultiSelect"] > div:last-of-type > div {{
-        height: auto !important;
-        min-height: 40px !important;
-        flex-wrap: nowrap !important;
         align-items: center !important;
-        padding-top: 4px !important;
-        padding-bottom: 4px !important;
+        gap: 6px !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        padding: 2px 4px !important;
+    }}
+    [data-testid="stMultiSelectTagsContainer"] [data-tag] {{
+        margin: 0 !important;
     }}
 
     /* Main Content Primary Action Buttons */
@@ -1761,25 +2201,58 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
         box-shadow: 0 4px 14px rgba(16, 185, 129, 0.36) !important;
     }}
 
-    /* Tabs */
+    /* Tabs (Streamlit 1.59+ React Aria + legacy BaseWeb) */
+    [data-testid="stTabs"] [role="tablist"],
     .stTabs [data-baseweb="tab-list"] {{
-        gap: 8px;
-        background: transparent;
-        flex-wrap: wrap;
-        margin-bottom: 4px;
+        gap: 8px !important;
+        background: transparent !important;
+        flex-wrap: wrap !important;
+        border-bottom: 1px solid var(--apex-divider) !important;
+        box-shadow: none !important;
+        padding: 2px 0 10px 0 !important;
+        margin-bottom: 6px !important;
     }}
+    [data-testid="stTabs"] [data-testid="stTab"],
+    [data-testid="stTabs"] [role="tab"],
     .stTabs [data-baseweb="tab"] {{
-        background: rgba(15, 23, 42, 0.05);
-        border-radius: 9px;
-        border: 1px solid rgba(15, 23, 42, 0.08);
-        padding: 8px 18px !important;
-        font-weight: 600;
-        transition: all 0.18s ease;
+        background: rgba(15, 23, 42, 0.045) !important;
+        color: #475569 !important;
+        border-radius: 9px !important;
+        border: 1px solid rgba(15, 23, 42, 0.09) !important;
+        padding: 7px 16px !important;
+        height: auto !important;
+        min-height: 36px !important;
+        font-weight: 600 !important;
+        transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease !important;
     }}
-    .stTabs [aria-selected="true"] {{
+    [data-testid="stTabs"] [data-testid="stTab"]:hover,
+    [data-testid="stTabs"] [role="tab"]:hover,
+    .stTabs [data-baseweb="tab"]:hover {{
+        background: rgba(15, 23, 42, 0.08) !important;
+        color: #0F172A !important;
+    }}
+    [data-testid="stTabs"] [data-testid="stTab"]:is([aria-selected="true"], [data-selected="true"], [data-selected]),
+    [data-testid="stTabs"] [role="tab"]:is([aria-selected="true"], [data-selected="true"], [data-selected]),
+    .stTabs [data-baseweb="tab"][aria-selected="true"] {{
         background: #10B981 !important;
         color: #FFFFFF !important;
         border-color: #10B981 !important;
+        box-shadow: 0 2px 8px rgba(16, 185, 129, 0.24) !important;
+    }}
+    [data-testid="stTabs"] [data-testid="stTab"] p,
+    [data-testid="stTabs"] [data-testid="stTab"] span,
+    [data-testid="stTabs"] [data-testid="stTab"] [data-testid="stIconMaterial"],
+    [data-testid="stTabs"] [role="tab"] p,
+    [data-testid="stTabs"] [role="tab"] span,
+    [data-testid="stTabs"] [role="tab"] [data-testid="stIconMaterial"],
+    .stTabs [data-baseweb="tab"] p,
+    .stTabs [data-baseweb="tab"] span {{
+        color: inherit !important;
+    }}
+    [data-testid="stTabs"] .react-aria-SelectionIndicator,
+    .stTabs [data-baseweb="tab-highlight"],
+    .stTabs [data-baseweb="tab-border"] {{
+        display: none !important;
     }}
 
     /* Metric Cards — uniform height & clean value sizing */
@@ -1809,15 +2282,19 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
     .stDataFrame {{ border-radius: 10px; overflow: hidden; }}
     .stAlert {{ border-radius: 10px; }}
 
-    /* AI Suggestion Box */
-    .ai-suggestion-box {{
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.09), rgba(5, 150, 105, 0.04));
+    /* AI Suggestion Box (inline HTML & keyed Streamlit container) */
+    .ai-suggestion-box,
+    [class*="st-key-ai_box_"] {{
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.11), rgba(5, 150, 105, 0.04));
+        border: 1px solid var(--apex-accent-border);
         border-left: 4px solid #10B981;
-        border-radius: 0 10px 10px 0;
-        padding: 16px 20px;
-        margin: 12px 0;
+        border-radius: 10px;
+        padding: 14px 18px;
+        margin: 10px 0;
+        color: var(--apex-text);
     }}
-    .ai-suggestion-box .ai-header {{
+    .ai-suggestion-box .ai-header,
+    [class*="st-key-ai_box_"] .ai-header {{
         font-weight: 700;
         color: var(--apex-accent-strong) !important;
         font-size: 0.9rem;
@@ -1826,7 +2303,7 @@ def _build_styles_cached(is_dark: bool, mark_b64: str, icon_css: str) -> str:
 
     /* Badges */
     .badge-green {{
-        background: #10B981;
+        background: #059669;
         color: #FFFFFF !important;
         border-radius: 20px;
         padding: 4px 12px;
