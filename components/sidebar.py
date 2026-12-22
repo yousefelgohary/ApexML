@@ -1236,7 +1236,7 @@ def _build_styles(is_dark: bool) -> str:
     }}
     .apex-stepper {{
         display: grid;
-        grid-template-columns: repeat(6, 1fr);
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 8px;
     }}
     .apex-step-item {{
@@ -1400,30 +1400,31 @@ def _build_styles(is_dark: bool) -> str:
     .apex-showcase-pair {{
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 18px;
+        gap: 16px;
         align-items: stretch;
-        margin-bottom: 18px;
+        margin-bottom: 16px;
     }}
 
     /* Showcase Bento Panels (Getting Started / AI Features / Supported Algorithms) */
     .apex-panel {{
         background: var(--apex-surface);
         border: 1px solid var(--apex-card-border);
-        border-radius: 16px;
-        padding: 22px 24px;
+        border-radius: 14px;
+        padding: 18px 20px;
         box-shadow: var(--apex-shadow);
         display: flex;
         flex-direction: column;
         height: 100%;
         box-sizing: border-box;
+        min-width: 0;
     }}
     .apex-panel-header {{
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        padding-bottom: 14px;
-        margin-bottom: 16px;
+        padding-bottom: 11px;
+        margin-bottom: 12px;
         border-bottom: 1px solid var(--apex-divider);
         flex-shrink: 0;
     }}
@@ -1431,11 +1432,15 @@ def _build_styles(is_dark: bool) -> str:
         display: flex;
         align-items: center;
         gap: 11px;
+        min-width: 0;
+    }}
+    .apex-panel-title-wrap > div {{
+        min-width: 0;
     }}
     .apex-panel-icon {{
-        width: 38px;
-        height: 38px;
-        border-radius: 10px;
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
         background: var(--apex-accent-soft);
         border: 1px solid var(--apex-accent-border);
         color: var(--apex-accent-strong);
@@ -1445,52 +1450,58 @@ def _build_styles(is_dark: bool) -> str:
         flex-shrink: 0;
     }}
     .apex-panel-title {{
-        font-size: 1.02rem;
+        font-size: 0.98rem;
         font-weight: 700;
         color: var(--apex-text);
         margin: 0;
         line-height: 1.2;
     }}
     .apex-panel-subtitle {{
-        font-size: 0.77rem;
+        font-size: 0.75rem;
         color: var(--apex-text-muted);
-        margin: 3px 0 0 0;
+        margin: 2px 0 0 0;
+        line-height: 1.35;
     }}
 
     .apex-wf-list {{
         flex: 1 1 auto;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 10px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-auto-rows: 1fr;
+        gap: 7px;
     }}
     .apex-wf-row {{
-        flex: 1 1 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 8px 12px;
-        padding: 10px 13px;
-        border-radius: 11px;
+        flex-wrap: nowrap;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 10px;
         background: var(--apex-hover-bg);
         border: 1px solid var(--apex-card-border);
+        box-sizing: border-box;
+        min-width: 0;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }}
+    .apex-wf-row:hover {{
+        border-color: var(--apex-accent-border);
     }}
     .apex-wf-left {{
         display: flex;
         align-items: center;
-        gap: 11px;
-        flex: 1 1 170px;
-        min-width: 150px;
+        gap: 10px;
+        flex: 1 1 auto;
+        min-width: 0;
     }}
     .apex-wf-idx {{
-        width: 26px;
-        height: 26px;
-        border-radius: 8px;
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
         background: var(--apex-accent-soft);
         border: 1px solid var(--apex-accent-border);
         color: var(--apex-accent-strong);
-        font-size: 0.72rem;
+        font-size: 0.70rem;
         font-weight: 800;
         display: inline-flex;
         align-items: center;
@@ -1499,11 +1510,12 @@ def _build_styles(is_dark: bool) -> str:
     }}
     .apex-wf-text-wrap {{
         min-width: 0;
+        flex: 1 1 auto;
         display: flex;
         flex-direction: column;
     }}
     .apex-wf-text {{
-        font-size: 0.85rem;
+        font-size: 0.83rem;
         font-weight: 700;
         color: var(--apex-text);
         line-height: 1.25;
@@ -1511,46 +1523,56 @@ def _build_styles(is_dark: bool) -> str:
         overflow-wrap: break-word;
     }}
     .apex-wf-sub {{
-        font-size: 0.74rem;
+        font-size: 0.72rem;
         color: var(--apex-text-muted);
         line-height: 1.3;
-        margin-top: 2px;
+        margin-top: 1px;
         word-break: normal;
         overflow-wrap: break-word;
     }}
     .apex-wf-tag {{
-        font-size: 0.71rem;
+        font-size: 0.69rem;
         font-weight: 600;
         color: var(--apex-text-muted);
-        background: var(--apex-chip-bg);
+        background: var(--apex-surface);
         border: 1px solid var(--apex-chip-border);
         border-radius: 999px;
-        padding: 3px 10px;
+        padding: 3px 9px;
+        line-height: 1.2;
         white-space: nowrap;
         flex-shrink: 0;
     }}
 
     .apex-ai-list {{
         flex: 1 1 auto;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 10px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-auto-rows: 1fr;
+        gap: 7px;
     }}
     .apex-ai-item {{
-        flex: 1 1 0;
         display: flex;
         align-items: center;
-        gap: 11px;
-        padding: 10px 13px;
-        border-radius: 11px;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 10px;
         background: var(--apex-hover-bg);
         border: 1px solid var(--apex-card-border);
+        box-sizing: border-box;
+        min-width: 0;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }}
+    .apex-ai-item:hover {{
+        border-color: var(--apex-accent-border);
+    }}
+    .apex-ai-item > div {{
+        min-width: 0;
+        flex: 1 1 auto;
     }}
     .apex-ai-check {{
-        width: 26px;
-        height: 26px;
-        border-radius: 8px;
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
         background: var(--apex-accent-soft);
         border: 1px solid var(--apex-accent-border);
         color: var(--apex-accent-strong);
@@ -1560,23 +1582,23 @@ def _build_styles(is_dark: bool) -> str:
         flex-shrink: 0;
     }}
     .apex-ai-title {{
-        font-size: 0.85rem;
+        font-size: 0.83rem;
         font-weight: 700;
         color: var(--apex-text);
-        line-height: 1.3;
+        line-height: 1.25;
     }}
     .apex-ai-desc {{
-        font-size: 0.77rem;
+        font-size: 0.73rem;
         color: var(--apex-text-muted);
-        line-height: 1.4;
-        margin-top: 2px;
+        line-height: 1.35;
+        margin-top: 1px;
     }}
 
     /* Supported Algorithms Matrix */
     .apex-algo-grid {{
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 14px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
     }}
     .apex-algo-group {{
         padding: 14px 16px;
@@ -1800,12 +1822,16 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     /* ════ CONTAINER-AWARE RESPONSIVE LAYOUTS (SPLIT-SCREEN, TABLET & MOBILE) ════ */
-    @container apex-main (max-width: 840px) {{
+    @container apex-main (max-width: 900px) {{
         .apex-showcase-pair {{
             grid-template-columns: 1fr !important;
+            align-items: start !important;
+        }}
+        .apex-showcase-pair > .apex-panel {{
+            height: auto !important;
         }}
         .apex-stepper {{
-            grid-template-columns: repeat(3, 1fr) !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         }}
     }}
 
@@ -1828,28 +1854,86 @@ def _build_styles(is_dark: bool) -> str:
             min-width: 100% !important;
             width: 100% !important;
         }}
+        .apex-module-card {{
+            min-height: 0 !important;
+            padding: 14px 16px !important;
+        }}
+        .apex-panel {{
+            padding: 14px 15px !important;
+            border-radius: 13px !important;
+        }}
+        .apex-panel-header {{
+            padding-bottom: 10px !important;
+            margin-bottom: 10px !important;
+        }}
+        .apex-algo-group {{
+            padding: 11px 12px !important;
+        }}
     }}
 
-    @container apex-main (max-width: 480px) {{
+    @container apex-main (max-width: 440px) {{
+        .apex-journey-wrap {{
+            padding: 12px 14px !important;
+        }}
         .apex-stepper {{
-            grid-template-columns: repeat(2, 1fr) !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 6px !important;
+        }}
+        .apex-wf-list,
+        .apex-ai-list {{
+            gap: 6px !important;
         }}
         .apex-wf-row {{
             flex-direction: column !important;
             align-items: flex-start !important;
+            justify-content: center !important;
+            gap: 5px !important;
+            padding: 8px 10px !important;
+        }}
+        .apex-wf-left {{
+            flex: 0 0 auto !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            align-items: flex-start !important;
+            gap: 9px !important;
+        }}
+        .apex-wf-idx {{
+            margin-top: 1px !important;
+        }}
+        .apex-wf-tag {{
+            margin-left: 33px !important;
+            font-size: 0.66rem !important;
+            padding: 2px 8px !important;
+        }}
+        .apex-ai-item {{
+            align-items: flex-start !important;
+            padding: 8px 10px !important;
+            gap: 9px !important;
+        }}
+        .apex-ai-check {{
+            margin-top: 1px !important;
+        }}
+        .apex-chip {{
+            font-size: 0.72rem !important;
+            padding: 3px 8px !important;
+            white-space: normal !important;
         }}
     }}
 
     /* Viewport-level fallbacks & Sidebar responsive behavior */
     @media (max-width: 1180px) {{
         .apex-stepper {{
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
         }}
     }}
 
-    @media (max-width: 1120px) {{
+    @media (max-width: 900px) {{
         .apex-showcase-pair {{
             grid-template-columns: 1fr;
+            align-items: start;
+        }}
+        .apex-showcase-pair > .apex-panel {{
+            height: auto;
         }}
     }}
 
@@ -1872,18 +1956,11 @@ def _build_styles(is_dark: bool) -> str:
     }}
 
     @media (max-width: 768px) {{
-        .apex-stepper {{
-            grid-template-columns: repeat(2, 1fr);
-        }}
         .apex-algo-grid {{
             grid-template-columns: 1fr;
         }}
         .apex-algo-group.span-2 {{
             grid-column: span 1;
-        }}
-        .apex-wf-row {{
-            flex-direction: column;
-            align-items: flex-start;
         }}
 
         /* Compact mobile heading scale */
@@ -1982,6 +2059,55 @@ def _build_styles(is_dark: bool) -> str:
             padding-top: 0.9rem !important;
             padding-bottom: 1.5rem !important;
             box-sizing: border-box !important;
+        }}
+    }}
+
+    @media (max-width: 500px) {{
+        .apex-stepper {{
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+        }}
+        .apex-panel {{
+            padding: 14px 15px;
+            border-radius: 13px;
+        }}
+        .apex-panel-header {{
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+        }}
+        .apex-wf-list,
+        .apex-ai-list {{
+            gap: 6px;
+        }}
+        .apex-wf-row {{
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 5px;
+            padding: 8px 10px;
+        }}
+        .apex-wf-left {{
+            flex: 0 0 auto;
+            width: 100%;
+            min-width: 0;
+            align-items: flex-start;
+            gap: 9px;
+        }}
+        .apex-wf-idx {{
+            margin-top: 1px;
+        }}
+        .apex-wf-tag {{
+            margin-left: 33px;
+            font-size: 0.66rem;
+            padding: 2px 8px;
+        }}
+        .apex-ai-item {{
+            align-items: flex-start;
+            padding: 8px 10px;
+            gap: 9px;
+        }}
+        .apex-ai-check {{
+            margin-top: 1px;
         }}
     }}
 
